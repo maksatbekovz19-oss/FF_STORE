@@ -1,0 +1,57 @@
+{
+  "name": "ff_store",
+  "version": "1.0.0",
+  "description": "FF STORE KG professional PostgreSQL e-commerce platform",
+  "main": "src/server.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "migrate": "node database/migrate.js",
+    "migration:status": "node database/migrationStatus.js",
+    "database:backup": "node database/backup.js",
+    "database:rollback": "node database/rollback.js",
+    "seed": "node database/seed.js",
+    "create-admin": "node scripts/create-admin.js",
+    "reset-admin-password": "node scripts/reset-admin-password.js",
+    "test": "node --test tests/integration/*.test.js tests/unit/*.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/maksatbekovz19-oss/FF_STORE.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "engines": {
+    "node": "24.x"
+  },
+  "bugs": {
+    "url": "https://github.com/maksatbekovz19-oss/FF_STORE/issues"
+  },
+  "homepage": "https://github.com/maksatbekovz19-oss/FF_STORE#readme",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "compression": "^1.8.1",
+    "connect-pg-simple": "^10.0.0",
+    "csrf-csrf": "^4.0.3",
+    "dotenv": "^16.6.1",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "express-session": "^1.18.1",
+    "express-validator": "^7.2.1",
+    "helmet": "^8.1.0",
+    "morgan": "^1.10.1",
+    "multer": "^2.0.1",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "jest": "^30.0.5",
+    "nodemon": "^3.1.10",
+    "supertest": "^7.1.4"
+  }
+}

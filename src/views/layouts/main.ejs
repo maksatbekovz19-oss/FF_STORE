@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="<%= locale %>">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | FF STORE KG</title>
+  <meta name="description" content="FF STORE KG — Премиальные игровые товары и услуги.">
+  <meta property="og:title" content="<%= title %> | FF STORE KG">
+  <meta property="og:description" content="Премиальный выбор в мире игр.">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <main><%- body %></main>
+  <%- include('../partials/footer') %>
+  <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+  <script src="/js/main.js" defer></script>
+</body>
+</html>

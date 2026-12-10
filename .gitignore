@@ -1,0 +1,9 @@
+node_modules/
+.env*
+!.env.example
+.vercel/
+coverage/
+public/uploads/
+database/backups/
+*.log
+.DS_Store

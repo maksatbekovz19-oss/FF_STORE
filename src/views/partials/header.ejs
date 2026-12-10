@@ -1,0 +1,35 @@
+<header class="site-header">
+  <div class="nav-wrap">
+    <a class="brand" href="/" aria-label="FF STORE KG — главная">
+      <span class="brand-mark">FF</span><span>STORE <b>KG</b></span>
+    </a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primaryNav"><%= t.menu %></button>
+    <nav class="primary-nav" id="primaryNav" aria-label="Основная навигация">
+      <a href="/"><%= locale === 'kg' ? 'Башкы бет' : locale === 'en' ? 'Home' : 'Главная' %></a>
+      <a href="/category/free-fire-diamonds"><%= locale === 'kg' ? 'Алмаздар' : locale === 'en' ? 'Diamonds' : 'Алмазы' %></a>
+      <a href="/category/membership"><%= locale === 'kg' ? 'Мүчөлүк' : locale === 'en' ? 'Membership' : 'Членство' %></a>
+      <a href="/category/accounts"><%= locale === 'kg' ? 'Аккаунттар' : locale === 'en' ? 'Accounts' : 'Аккаунты' %></a>
+      <a href="/category/special-offers"><%= locale === 'kg' ? 'Арнайы сунуштар' : locale === 'en' ? 'Promotions' : 'Акции' %></a>
+      <a href="#support"><%= locale === 'kg' ? 'Колдоо' : locale === 'en' ? 'Support' : 'Поддержка' %></a>
+    </nav>
+    <div class="nav-actions">
+      <form class="search" action="/category/free-fire-diamonds" method="get">
+        <label class="sr-only" for="siteSearch"><%= t.search %></label>
+        <input id="siteSearch" name="q" type="search" placeholder="<%= t.search %>">
+      </form>
+      <a class="auth-link" href="/admin/login"><%= locale === 'kg' ? 'Кирүү' : locale === 'en' ? 'Login' : 'Войти' %></a>
+      <a class="auth-link" href="/track"><%= locale === 'kg' ? 'Катталуу' : locale === 'en' ? 'Register' : 'Регистрация' %></a>
+      <a class="cart-link" href="/cart" aria-label="<%= t.cart %>">
+        <span><%= t.cart %></span><b id="cartCount"><%= cartCount %></b>
+      </a>
+      <label class="language-picker" aria-label="Language">
+        <span class="sr-only">Language</span>
+        <select id="languageSelect">
+          <option value="ru" <%= locale === 'ru' ? 'selected' : '' %>>RU</option>
+          <option value="kg" <%= locale === 'kg' ? 'selected' : '' %>>KG</option>
+          <option value="en" <%= locale === 'en' ? 'selected' : '' %>>EN</option>
+        </select>
+      </label>
+    </div>
+  </div>
+</header>
