@@ -81,8 +81,8 @@ npm run seed
 
 1. PostgreSQL database prepare кылуу.
 2. GitHub repository колдонуу.
-3. Environment: `DATABASE_URL`, `SESSION_SECRET`, `NODE_ENV=production`.
+3. Environment: `DATABASE_URL`, `SESSION_SECRET`, `NODE_ENV=production`. Render'де internal PostgreSQL URL үчүн `DATABASE_SSL_MODE=require` коюңуз; бул TLSти сактап, Render'дин self-signed ички сертификатын текшербейт. External URL колдонсоңуз `DATABASE_SSL_MODE=verify-full` коюңуз.
 4. Build: `npm install`
-5. Start: `npm start`
-6. Migration: `npm run migrate`
+5. Start: `npm start` (таблицаларды автоматтык өзгөртпөйт).
+6. Production migration алдында backup алыңыз; Render Shell'де `npm run migration:status` менен база атын жана таблицаларды текшерип, андан кийин гана `npm run migrate` иштетиңиз.
 7. HTTPS, custom domain жана production session cookies активдештирүү.

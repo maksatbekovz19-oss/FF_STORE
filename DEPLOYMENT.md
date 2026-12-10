@@ -24,6 +24,14 @@ Do not commit `.env`, `.env.local`, or production env files. `.env.example` cont
 
 ## PostgreSQL connection and migration
 
+### Render
+
+- Set `NODE_ENV=production` and configure `DATABASE_URL` from the Render Postgres instance connected to this service. Keep the web service and database in the same region and use the database's internal URL.
+- Render's internal Postgres endpoint can use TLS with a self-signed certificate. Set `DATABASE_SSL_MODE=require` to keep TLS encryption while accepting that endpoint's certificate. This mode is only for Render's internal URL. For an external URL, use `DATABASE_SSL_MODE=verify-full` so Node verifies the certificate chain and hostname.
+- The web service start command is `npm start`; it does not run migrations. From the Render service Shell, first run `npm run migration:status`. It reports the connected database name, missing core tables, and migration ledger without printing connection credentials. Confirm the database name and expected migration state before proceeding.
+- Take a Render database backup before changing the schema. Then run `npm run migrate` once from the same service Shell so it uses the service's `DATABASE_URL`. The runner applies numbered migrations in order, transactionally, under an advisory lock. It refuses ambiguous partial legacy schemas and checksum mismatches. If it refuses, stop and inspect the schema; do not use `npm run seed` as a repair step.
+- Do not wire migrations into every application start or an automatic deploy hook. Run them deliberately after reviewing the migration and backup, then check `npm run migration:status` and the service health endpoint.
+
 - Use a managed PostgreSQL service reachable from Vercel, with TLS certificate verification enabled and a connection pooler if the provider offers one. For Fluid compute, consider Vercel's `attachDatabasePool` helper as an additional idle-connection safeguard.
 - Place the Vercel Function in a region close to the PostgreSQL provider. The database provider must allow inbound connections from the deployment, or offer a supported private connection.
 - Back up the source database before migration. To move data, use a consistent PostgreSQL dump/restore (`pg_dump`/`pg_restore`) into a separate target database, compare table counts and key order/product relationships, then point Preview at that target first. Keep the source intact until cutover is verified. Do not run `npm run seed` against a database containing production data.
