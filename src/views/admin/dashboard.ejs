@@ -1,4 +1,113 @@
-<!DOCTYPE html><html lang="<%= locale %>"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><title><%=title%></title><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/responsive.css"><style>.admin-shell{max-width:1280px;margin:auto;padding:40px 24px}.admin-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:20px}.admin-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:30px 0}.admin-stat{border:1px solid var(--line);padding:24px}.admin-stat strong{display:block;font-size:28px;color:var(--gold-light)}.admin-table{width:100%;border-collapse:collapse}.admin-table th,.admin-table td{padding:12px;border-bottom:1px solid var(--line);text-align:left}.admin-table select{background:var(--surface);color:white;border:1px solid var(--line);padding:8px}.admin-product-form{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;border:1px solid var(--line);padding:16px;margin:20px 0}.admin-product-form input,.admin-product-form select{height:42px;background:var(--surface);border:1px solid var(--line);color:white;padding:8px}@media(max-width:700px){.admin-stats{grid-template-columns:1fr 1fr}.admin-product-form{grid-template-columns:1fr}.admin-table{display:block;overflow-x:auto}}</style></head><body><main class="admin-shell"><header class="admin-head"><div class="brand"><span class="brand-mark">FF</span><span>ADMIN <b>KG</b></span></div><form method="post" action="/admin/logout"><input type="hidden" name="_csrf" value="<%=csrfToken%>"><button class="button" type="submit">Выйти</button></form></header><div class="admin-stats"><div class="admin-stat"><span>Заказдар</span><strong><%=stats.total_orders%></strong></div><div class="admin-stat"><span>Төлөндү</span><strong><%=stats.paid_orders%></strong></div><div class="admin-stat"><span>Күтүүдө</span><strong><%=stats.pending_orders%></strong></div><div class="admin-stat"><span>Аткарылууда</span><strong><%=stats.processing_orders%></strong></div>
-<div class="admin-stat"><span>Аткарылды</span><strong><%=stats.completed_orders%></strong></div>
-<div class="admin-stat"><span>Жокко чыгарылды</span><strong><%=stats.cancelled_orders%></strong></div>
-<div class="admin-stat"><span>Жалпы сатуу</span><strong><%=Number(stats.paid_total).toLocaleString('ru-RU')%></strong></div></div><h2>Новый товар</h2><form class="admin-product-form" method="post" action="/admin/products"><input type="hidden" name="_csrf" value="<%=csrfToken%>"><input name="name" placeholder="Название" required><input name="price" type="number" step="0.01" placeholder="Цена" required><input name="stock" type="number" min="0" value="0"><% if(!categories.length){ %><p>Категориялар табылган жок. Категорияларды миграция/seed аркылуу түзүңүз.</p><% } %><select name="categoryId" required><option value=""><%= locale === 'kg' ? 'Категорияны тандаңыз' : locale === 'en' ? 'Choose category' : 'Выберите категорию' %></option><%categories.forEach(function(category){%><option value="<%=category.id%>"><%=category.slug==='free-fire-diamonds'?'Алмаздар':category.slug==='membership'?'Мүчөлүк':category.slug==='accounts'?'Аккаунттар':category.slug==='special-offers'?'Акциялар':category.name%></option><%})%></select><button class="button button-primary" type="submit">Добавить</button></form><h2>Товары</h2><div class="admin-product-list"><%products.forEach(function(product){%><article class="admin-product-row"><form method="post" action="/admin/products/<%=product.id%>"><input type="hidden" name="_csrf" value="<%=csrfToken%>"><label>Товар аты<input name="name" value="<%=product.name%>" required></label><label>Баасы<input name="price" type="number" step="0.01" min="0" value="<%=Number(product.price)%>" required></label><label>Запас<input name="stock" type="number" min="0" value="<%=product.stock%>" required></label><label>Категория<select name="categoryId" required><%categories.forEach(function(category){%><option value="<%=category.id%>" <%=product.category_id===category.id?'selected':''%>><%=category.slug==='free-fire-diamonds'?'Алмаздар':category.slug==='membership'?'Мүчөлүк':category.slug==='accounts'?'Аккаунттар':category.slug==='special-offers'?'Акциялар':category.name%></option><%})%></select></label><label>Статус<select name="status"><option value="active" <%=product.status==='active'?'selected':''%>>Активдүү</option><option value="draft" <%=product.status==='draft'?'selected':''%>>Черновик</option><option value="out_of_stock" <%=product.status==='out_of_stock'?'selected':''%>>Активдүү эмес</option></select></label><button class="button button-primary" type="submit">Сактоо</button></form><form class="product-delete-form" method="post" action="/admin/products/<%=product.id%>/delete"><input type="hidden" name="_csrf" value="<%=csrfToken%>"><button class="button product-delete" type="submit">Өчүрүү</button></form></article><%})%></div><h2>Заказдар</h2><table class="admin-table"><thead><tr><th>Номер</th><th>Клиент</th><th>Player ID</th><th>Сумма</th><th>Статус</th></tr></thead><tbody><%orders.forEach(function(order){%><tr><td><%=order.order_number%></td><td><%=order.customer_name%></td><td><%=order.player_id||'—'%></td><td><%=Number(order.total).toLocaleString('ru-RU')%></td><td><form method="post" action="/admin/orders/<%=order.id%>/status"><input type="hidden" name="_csrf" value="<%=csrfToken%>"><select name="status" onchange="this.form.submit()"><%['pending','paid','processing','completed','cancelled','failed'].forEach(function(status){%><option value="<%=status%>" <%=order.status===status?'selected':''%>><%= status==='pending'?'Күтүүдө':status==='paid'?'Төлөндү':status==='processing'?'Аткарылууда':status==='completed'?'Аткарылды':status==='cancelled'?'Жокко чыгарылды':'Ката' %></option><%})%></select></form></td></tr><%})%></tbody></table></main></body></html>
+<!DOCTYPE html>
+<html lang="<%= locale %>">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+  <style>
+    .admin-shell{max-width:1280px;margin:auto;padding:40px 24px}
+    .admin-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:20px}
+    .admin-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:30px 0}
+    .admin-stat{border:1px solid var(--line);padding:24px}
+    .admin-stat strong{display:block;font-size:28px;color:var(--gold-light)}
+    .admin-table{width:100%;border-collapse:collapse}
+    .admin-table th,.admin-table td{padding:12px;border-bottom:1px solid var(--line);text-align:left}
+    .admin-table select{background:var(--surface);color:white;border:1px solid var(--line);padding:8px}
+    .admin-product-form{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;border:1px solid var(--line);padding:16px;margin:20px 0}
+    .admin-product-form input,.admin-product-form select{height:42px;background:var(--surface);border:1px solid var(--line);color:white;padding:8px}
+    .admin-product-row>form:first-child{grid-template-columns:1.4fr .7fr .7fr .9fr 1fr .8fr auto}
+    .diamond-amount-field[hidden]{display:none}
+    @media(max-width:700px){.admin-stats{grid-template-columns:1fr 1fr}.admin-product-form{grid-template-columns:1fr}.admin-table{display:block;overflow-x:auto}}
+  </style>
+</head>
+<body>
+<main class="admin-shell">
+  <header class="admin-head">
+    <div class="brand"><span class="brand-mark">FF</span><span>ADMIN <b>KG</b></span></div>
+    <form method="post" action="/admin/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="button" type="submit">Выйти</button></form>
+  </header>
+
+  <div class="admin-stats">
+    <div class="admin-stat"><span>Заказдар</span><strong><%= stats.total_orders %></strong></div>
+    <div class="admin-stat"><span>Төлөндү</span><strong><%= stats.paid_orders %></strong></div>
+    <div class="admin-stat"><span>Күтүүдө</span><strong><%= stats.pending_orders %></strong></div>
+    <div class="admin-stat"><span>Аткарылууда</span><strong><%= stats.processing_orders %></strong></div>
+    <div class="admin-stat"><span>Аткарылды</span><strong><%= stats.completed_orders %></strong></div>
+    <div class="admin-stat"><span>Жокко чыгарылды</span><strong><%= stats.cancelled_orders %></strong></div>
+    <div class="admin-stat"><span>Жалпы сатуу</span><strong><%= Number(stats.paid_total).toLocaleString('ru-RU') %></strong></div>
+  </div>
+
+  <h2><%= locale === 'kg' ? 'Жаңы товар' : locale === 'en' ? 'New product' : 'Новый товар' %></h2>
+  <form class="admin-product-form" method="post" action="/admin/products">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input name="name" placeholder="<%= locale === 'kg' ? 'Товардын аты' : locale === 'en' ? 'Product name' : 'Название' %>" required minlength="2" maxlength="180">
+    <input name="price" type="number" min="0" step="0.01" placeholder="<%= locale === 'kg' ? 'Баасы' : locale === 'en' ? 'Price' : 'Цена' %>" required>
+    <input name="stock" type="number" min="0" step="1" value="0" aria-label="<%= locale === 'kg' ? 'Запас' : locale === 'en' ? 'Stock' : 'Запас' %>">
+    <label class="diamond-amount-field" data-diamond-amount-field hidden>
+      <span><%= locale === 'kg' ? 'Алмаз саны' : locale === 'en' ? 'Diamond amount' : 'Количество алмазов' %></span>
+      <input name="diamondAmount" data-diamond-amount-input type="number" min="1" max="2147483647" step="1" inputmode="numeric">
+    </label>
+    <% if (!categories.length) { %><p>Категориялар табылган жок. Категорияларды миграция/seed аркылуу түзүңүз.</p><% } %>
+    <select name="categoryId" data-category-select required>
+      <option value=""><%= locale === 'kg' ? 'Категорияны тандаңыз' : locale === 'en' ? 'Choose category' : 'Выберите категорию' %></option>
+      <% categories.forEach(function(category) { %>
+        <option value="<%= category.id %>" data-category-slug="<%= category.slug %>"><%= category.slug === 'free-fire-diamonds' ? 'Алмаздар' : category.slug === 'membership' ? 'Мүчөлүк' : category.slug === 'accounts' ? 'Аккаунттар' : category.slug === 'special-offers' ? 'Акциялар' : category.name %></option>
+      <% }); %>
+    </select>
+    <button class="button button-primary" type="submit"><%= locale === 'kg' ? 'Кошуу' : locale === 'en' ? 'Add product' : 'Добавить' %></button>
+  </form>
+
+  <h2><%= locale === 'kg' ? 'Товарлар' : locale === 'en' ? 'Products' : 'Товары' %></h2>
+  <div class="admin-product-list">
+    <% products.forEach(function(product) { %>
+      <article class="admin-product-row">
+        <form method="post" action="/admin/products/<%= product.id %>">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label><%= locale === 'kg' ? 'Товар аты' : locale === 'en' ? 'Product name' : 'Название' %><input name="name" value="<%= product.name %>" required minlength="2" maxlength="180"></label>
+          <label><%= locale === 'kg' ? 'Баасы' : locale === 'en' ? 'Price' : 'Цена' %><input name="price" type="number" step="0.01" min="0" value="<%= Number(product.price) %>" required></label>
+          <label><%= locale === 'kg' ? 'Запас' : locale === 'en' ? 'Stock' : 'Запас' %><input name="stock" type="number" min="0" step="1" value="<%= product.stock %>" required></label>
+          <label class="diamond-amount-field" data-diamond-amount-field <%= product.diamond_amount ? '' : 'hidden' %>>
+            <span><%= locale === 'kg' ? 'Алмаз саны' : locale === 'en' ? 'Diamond amount' : 'Количество алмазов' %></span>
+            <input name="diamondAmount" data-diamond-amount-input type="number" min="1" max="2147483647" step="1" inputmode="numeric" value="<%= product.diamond_amount || '' %>">
+          </label>
+          <label><%= locale === 'kg' ? 'Категория' : locale === 'en' ? 'Category' : 'Категория' %>
+            <select name="categoryId" data-category-select required>
+              <% categories.forEach(function(category) { %>
+                <option value="<%= category.id %>" data-category-slug="<%= category.slug %>" <%= product.category_id === category.id ? 'selected' : '' %>><%= category.slug === 'free-fire-diamonds' ? 'Алмаздар' : category.slug === 'membership' ? 'Мүчөлүк' : category.slug === 'accounts' ? 'Аккаунттар' : category.slug === 'special-offers' ? 'Акциялар' : category.name %></option>
+              <% }); %>
+            </select>
+          </label>
+          <label><%= locale === 'kg' ? 'Статус' : locale === 'en' ? 'Status' : 'Статус' %>
+            <select name="status">
+              <option value="active" <%= product.status === 'active' ? 'selected' : '' %>><%= locale === 'kg' ? 'Активдүү' : locale === 'en' ? 'Active' : 'Активен' %></option>
+              <option value="draft" <%= product.status === 'draft' ? 'selected' : '' %>><%= locale === 'kg' ? 'Черновик' : locale === 'en' ? 'Draft' : 'Черновик' %></option>
+              <option value="out_of_stock" <%= product.status === 'out_of_stock' ? 'selected' : '' %>><%= locale === 'kg' ? 'Түгөнгөн' : locale === 'en' ? 'Out of stock' : 'Нет в наличии' %></option>
+            </select>
+          </label>
+          <button class="button button-primary" type="submit"><%= locale === 'kg' ? 'Сактоо' : locale === 'en' ? 'Save' : 'Сохранить' %></button>
+        </form>
+        <form class="product-delete-form" method="post" action="/admin/products/<%= product.id %>/delete">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="button product-delete" type="submit"><%= locale === 'kg' ? 'Өчүрүү' : locale === 'en' ? 'Delete' : 'Удалить' %></button>
+        </form>
+      </article>
+    <% }); %>
+  </div>
+
+  <h2><%= locale === 'kg' ? 'Заказдар' : locale === 'en' ? 'Orders' : 'Заказы' %></h2>
+  <table class="admin-table">
+    <thead><tr><th><%= locale === 'kg' ? 'Номер' : locale === 'en' ? 'Number' : 'Номер' %></th><th><%= locale === 'kg' ? 'Кардар' : locale === 'en' ? 'Customer' : 'Клиент' %></th><th>Player ID</th><th><%= locale === 'kg' ? 'Сумма' : locale === 'en' ? 'Total' : 'Сумма' %></th><th><%= locale === 'kg' ? 'Статус' : locale === 'en' ? 'Status' : 'Статус' %></th></tr></thead>
+    <tbody>
+      <% orders.forEach(function(order) { %>
+        <tr><td><%= order.order_number %></td><td><%= order.customer_name %></td><td><%= order.player_id || '—' %></td><td><%= Number(order.total).toLocaleString('ru-RU') %></td>
+          <td><form method="post" action="/admin/orders/<%= order.id %>/status"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><select name="status" onchange="this.form.submit()"><% ['pending','paid','processing','completed','cancelled','failed'].forEach(function(status) { %><option value="<%= status %>" <%= order.status === status ? 'selected' : '' %>><%= status === 'pending' ? 'Күтүүдө' : status === 'paid' ? 'Төлөндү' : status === 'processing' ? 'Аткарылууда' : status === 'completed' ? 'Аткарылды' : status === 'cancelled' ? 'Жокко чыгарылды' : 'Ката' %></option><% }); %></select></form></td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</main>
+<script src="/js/admin-products.js" defer></script>
+</body>
+</html>

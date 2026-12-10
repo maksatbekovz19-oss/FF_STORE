@@ -13,9 +13,14 @@ router.post('/cart/add', validateCsrf, [body('productId').isUUID(), body('quanti
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ error: 'Некорректные данные.', errors: errors.array() });
   const quantity = Number(req.body.quantity || 1);
-  const { rows } = await pool.query("SELECT id, name, slug, price, status, stock FROM products WHERE id = $1", [req.body.productId]);
+  const { rows } = await pool.query(`SELECT p.id, p.name, p.slug, p.price, p.status, p.stock,
+      p.diamond_amount, c.slug AS category_slug
+    FROM products p JOIN categories c ON c.id = p.category_id WHERE p.id = $1`, [req.body.productId]);
   const product = rows[0];
   if (!product || product.status !== 'active' || product.stock < quantity) return res.status(404).json({ error: 'Товар отсутствует или закончился.' });
+  if (product.category_slug === 'free-fire-diamonds' && (!Number.isInteger(product.diamond_amount) || product.diamond_amount < 1)) {
+    return res.status(400).json({ error: 'Количество алмазов для этого товара не задано.' });
+  }
   if (req.body.playerId) req.session.playerId = req.body.playerId;
   req.session.cart = req.session.cart || [];
   const existing = req.session.cart.find((item) => item.productId === product.id);
@@ -29,10 +34,14 @@ router.get('/cart', async (req, res, next) => {
   try {
     const cart = req.session.cart || [];
     if (!cart.length) return res.json({ items: [], total: 0 });
-    const { rows } = await pool.query("SELECT id, name, slug, price FROM products WHERE id=ANY($1::uuid[]) AND status='active'", [cart.map((item) => item.productId)]);
+    const { rows } = await pool.query(`SELECT p.id, p.name, p.slug, p.price, p.diamond_amount, c.slug AS category_slug
+      FROM products p JOIN categories c ON c.id=p.category_id
+      WHERE p.id=ANY($1::uuid[]) AND p.status='active'`, [cart.map((item) => item.productId)]);
     const items = cart.flatMap((entry) => {
       const product = rows.find((row) => row.id === entry.productId);
-      return product ? [{ productId: product.id, name: product.name, slug: product.slug, price: Number(product.price), quantity: entry.quantity }] : [];
+      const isUnconfiguredDiamond = product?.category_slug === 'free-fire-diamonds'
+        && (!Number.isInteger(product.diamond_amount) || product.diamond_amount < 1);
+      return product && !isUnconfiguredDiamond ? [{ productId: product.id, name: product.name, slug: product.slug, price: Number(product.price), quantity: entry.quantity }] : [];
     });
     const totalCents = items.reduce((sum, item) => sum + Math.round(item.price * 100) * item.quantity, 0);
     res.json({ items, total: totalCents / 100 });
@@ -44,8 +53,13 @@ router.post('/cart/update', validateCsrf, [body('productId').isUUID(), body('qua
   const cart = req.session.cart || [];
   const item = cart.find((entry) => entry.productId === req.body.productId);
   if (!item) return res.status(404).json({ error: 'Товар корзинадан табылган жок.' });
-  const { rows } = await pool.query("SELECT stock, status FROM products WHERE id=$1", [item.productId]);
+  const { rows } = await pool.query(`SELECT p.stock, p.status, p.diamond_amount, c.slug AS category_slug
+    FROM products p JOIN categories c ON c.id=p.category_id WHERE p.id=$1`, [item.productId]);
   if (!rows.length || rows[0].status !== 'active' || Number(req.body.quantity) > rows[0].stock) return res.status(400).json({ error: 'Товардын калдыгы жетишсиз.' });
+  if (rows[0].category_slug === 'free-fire-diamonds'
+    && (!Number.isInteger(rows[0].diamond_amount) || rows[0].diamond_amount < 1)) {
+    return res.status(400).json({ error: 'Количество алмазов для этого товара не задано.' });
+  }
   item.quantity = Number(req.body.quantity);
   await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve()));
   res.json({ cartCount: cart.reduce((sum, entry) => sum + entry.quantity, 0) });
@@ -73,13 +87,20 @@ router.post('/checkout', validateCsrf, [
   try {
     await client.query('BEGIN');
     const ids = cart.map((item) => item.productId);
-    const products = await client.query('SELECT id, name, price, stock, status FROM products WHERE id = ANY($1::uuid[]) FOR UPDATE', [ids]);
+    const products = await client.query(`SELECT p.id, p.name, p.price, p.stock, p.status,
+        p.diamond_amount, c.slug AS category_slug
+      FROM products p JOIN categories c ON c.id=p.category_id
+      WHERE p.id = ANY($1::uuid[]) FOR UPDATE OF p`, [ids]);
     if (products.rows.length !== cart.length) throw Object.assign(new Error('Товар не найден.'), { status: 400 });
     let subtotalCents = 0;
     const items = [];
     for (const cartItem of cart) {
       const product = products.rows.find((row) => row.id === cartItem.productId);
       if (!product || product.status !== 'active' || product.stock < cartItem.quantity) throw Object.assign(new Error('Статус или остаток товара изменился.'), { status: 400 });
+      if (product.category_slug === 'free-fire-diamonds'
+        && (!Number.isInteger(product.diamond_amount) || product.diamond_amount < 1)) {
+        throw Object.assign(new Error('Количество алмазов для этого товара не задано.'), { status: 400 });
+      }
       const unitPrice = Number(product.price);
       const lineTotalCents = Math.round(unitPrice * 100) * cartItem.quantity;
       subtotalCents += lineTotalCents;

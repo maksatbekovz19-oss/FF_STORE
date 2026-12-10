@@ -4,6 +4,7 @@ const rateLimit = require('express-rate-limit');
 const { body, validationResult } = require('express-validator');
 const pool = require('../config/database');
 const requireAdmin = require('../middleware/adminAuth');
+const { resolveDiamondAmount, diamondAmountErrorText } = require('../services/productValidation');
 const router = express.Router();
 
 function validateCsrf(req, res, next) {
@@ -43,7 +44,7 @@ router.get('/dashboard', async (req, res) => {
         COUNT(*) FILTER (WHERE status='cancelled')::int AS cancelled_orders,
         COUNT(*) FILTER (WHERE status='failed')::int AS failed_orders FROM orders`),
       pool.query('SELECT id, order_number, customer_name, player_id, status, total, created_at FROM orders ORDER BY created_at DESC LIMIT 20'),
-      pool.query('SELECT id, category_id, name, slug, price, status, stock FROM products ORDER BY created_at DESC LIMIT 20'),
+      pool.query('SELECT id, category_id, name, slug, price, status, stock, diamond_amount FROM products ORDER BY created_at DESC LIMIT 20'),
       pool.query("SELECT id,name,slug FROM categories WHERE is_active=TRUE AND slug IN ('free-fire-diamonds','membership','accounts','special-offers') ORDER BY sort_order,name")
     ]);
     res.render('admin/dashboard', { title: 'Админ Dashboard', stats: stats.rows[0], orders: orders.rows, products: products.rows, categories: categories.rows });
@@ -64,12 +65,14 @@ router.post('/orders/:id/status', validateCsrf,
   });
 
 router.post('/products/:id', validateCsrf,
-  [body('name').trim().isLength({min:2,max:180}), body('price').isFloat({min:0}), body('stock').isInt({min:0}), body('status').isIn(['active','draft','out_of_stock']), body('categoryId').isUUID()], async (req,res)=>{
+  [body('name').trim().isLength({min:2,max:180}), body('price').isFloat({min:0}), body('stock').isInt({min:0}), body('status').isIn(['active','draft','out_of_stock']), body('categoryId').isUUID(), body('diamondAmount').optional({checkFalsy:true}).isInt({min:1,max:2147483647})], async (req,res)=>{
     const errors=validationResult(req); if(!errors.isEmpty()) return res.status(400).json({error:'Товар маалыматтары туура эмес.'});
     try {
-      const categoryResult = await pool.query("SELECT id FROM categories WHERE id=$1 AND is_active=TRUE", [req.body.categoryId]);
+      const categoryResult = await pool.query("SELECT id, slug FROM categories WHERE id=$1 AND is_active=TRUE", [req.body.categoryId]);
       if (!categoryResult.rows.length) return res.status(400).json({error:'Тандалган категория табылган жок.'});
-      const result=await pool.query(`UPDATE products SET name=$1, category_id=$2, price=$3, stock=$4, status=$5, updated_at=NOW() WHERE id=$6`,[req.body.name,req.body.categoryId,req.body.price,req.body.stock,req.body.status,req.params.id]);
+      const diamondAmount = resolveDiamondAmount(categoryResult.rows[0].slug, req.body.diamondAmount);
+      if (!diamondAmount.valid) return res.status(400).json({error: diamondAmountErrorText(req.session.locale || 'ru', diamondAmount.error)});
+      const result=await pool.query(`UPDATE products SET name=$1, category_id=$2, price=$3, stock=$4, status=$5, diamond_amount=$6, updated_at=NOW() WHERE id=$7`,[req.body.name,req.body.categoryId,req.body.price,req.body.stock,req.body.status,diamondAmount.amount,req.params.id]);
       if(result.rowCount!==1) return res.status(404).json({error:'Товар табылган жок.'});
       res.redirect('/admin/dashboard');
     } catch(error) {
@@ -93,12 +96,14 @@ router.post('/products/:id/delete', validateCsrf, async (req,res)=>{
   });
 
 router.post('/products', validateCsrf,
-  [body('name').trim().isLength({min:2,max:180}),body('price').isFloat({min:0}),body('categoryId').isUUID()], async (req,res)=>{
+  [body('name').trim().isLength({min:2,max:180}),body('price').isFloat({min:0}),body('stock').optional({checkFalsy:true}).isInt({min:0}),body('categoryId').isUUID(),body('diamondAmount').optional({checkFalsy:true}).isInt({min:1,max:2147483647})], async (req,res)=>{
     const errors=validationResult(req); if(!errors.isEmpty()) return res.status(400).json({error:'Некорректные данные товара.'});
-    const categoryResult = await pool.query("SELECT id FROM categories WHERE id=$1 AND is_active=TRUE AND slug IN ('free-fire-diamonds','membership','accounts','special-offers')", [req.body.categoryId]);
+    const categoryResult = await pool.query("SELECT id, slug FROM categories WHERE id=$1 AND is_active=TRUE AND slug IN ('free-fire-diamonds','membership','accounts','special-offers')", [req.body.categoryId]);
     if (!categoryResult.rows.length) return res.status(400).json({error:'Тандалган категория табылган жок.'});
+    const diamondAmount = resolveDiamondAmount(categoryResult.rows[0].slug, req.body.diamondAmount);
+    if (!diamondAmount.valid) return res.status(400).json({error: diamondAmountErrorText(req.session.locale || 'ru', diamondAmount.error)});
     const slug=req.body.name.toLowerCase().replace(/[^a-z0-9а-яё\s-]/gi,'').trim().replace(/\s+/g,'-')+'-'+Date.now().toString(36);
-    await pool.query(`INSERT INTO products(category_id,name,slug,description,price,status,stock) VALUES($1,$2,$3,$4,$5,'active',$6)`,[req.body.categoryId,req.body.name,slug,req.body.description||'',req.body.price,req.body.stock||0]);
+    await pool.query(`INSERT INTO products(category_id,name,slug,description,price,status,stock,diamond_amount) VALUES($1,$2,$3,$4,$5,'active',$6,$7)`,[req.body.categoryId,req.body.name,slug,req.body.description||'',req.body.price,Number(req.body.stock||0),diamondAmount.amount]);
     res.redirect('/admin/dashboard');
   });
 

@@ -7,39 +7,65 @@ const localeText = {
 const text = localeText[locale] || localeText.ru;
 const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 
-const diamondCards = document.querySelectorAll('.diamond-card');
-let diamondSelected = diamondCards.length ? { id: diamondCards[0].dataset.productId, name: diamondCards[0].dataset.name, price: Number(diamondCards[0].dataset.price) } : null;
+const diamondCards = [...document.querySelectorAll('.diamond-card')];
+let diamondSelected = null;
+
+function selectDiamondCard(card) {
+  if (!card || card.disabled) return;
+  diamondCards.forEach((item) => {
+    const selected = item === card;
+    item.classList.toggle('selected', selected);
+    item.setAttribute('aria-pressed', String(selected));
+  });
+  diamondSelected = {
+    id: card.dataset.productId,
+    name: card.dataset.name,
+    amount: Number(card.dataset.diamondAmount),
+    price: Number(card.dataset.price),
+    stock: Number(card.dataset.stock)
+  };
+  const name = document.querySelector('[data-selected-name]');
+  const amount = document.querySelector('[data-selected-amount]');
+  const price = document.querySelector('[data-selected-price]');
+  const quantity = document.getElementById('diamondQuantity');
+  const purchase = document.querySelector('[data-diamond-purchase]');
+  const maxQuantity = Math.min(10, diamondSelected.stock);
+  if (name) name.textContent = diamondSelected.name;
+  if (amount) amount.textContent = `${diamondSelected.amount.toLocaleString(locale === 'en' ? 'en-US' : 'ru-RU')} ${DiamondCatalog.diamondUnit(diamondSelected.amount, locale)}`;
+  if (price) price.textContent = DiamondCatalog.formatSom(DiamondCatalog.totalCents(diamondSelected.price, 1), locale);
+  if (quantity) {
+    quantity.max = String(maxQuantity);
+    quantity.disabled = maxQuantity < 1;
+    quantity.value = '1';
+  }
+  document.querySelectorAll('[data-qty-minus], [data-qty-plus]').forEach((button) => { button.disabled = maxQuantity < 1; });
+  if (purchase) purchase.disabled = maxQuantity < 1;
+  updateDiamondTotal();
+}
 
 function updateDiamondTotal() {
   const quantity = document.getElementById('diamondQuantity');
   const total = document.querySelector('[data-total]');
   if (!diamondSelected || !quantity || !total) return;
-  const safeQuantity = Math.max(1, Math.min(10, Number(quantity.value) || 1));
+  const safeQuantity = DiamondCatalog.clampQuantity(quantity.value, diamondSelected.stock);
+  if (!safeQuantity) return;
   quantity.value = safeQuantity;
-  total.textContent = (diamondSelected.price * safeQuantity).toLocaleString('ru-RU') + ' сом';
+  total.textContent = DiamondCatalog.formatSom(DiamondCatalog.totalCents(diamondSelected.price, safeQuantity), locale);
 }
 
-diamondCards.forEach((card) => card.addEventListener('click', () => {
-  diamondCards.forEach((item) => item.classList.remove('selected'));
-  card.classList.add('selected');
-  diamondSelected = { id: card.dataset.productId, name: card.dataset.name, price: Number(card.dataset.price) };
-  const name = document.querySelector('[data-selected-name]');
-  const price = document.querySelector('[data-selected-price]');
-  if (name) name.textContent = diamondSelected.name;
-  if (price) price.textContent = diamondSelected.price.toLocaleString('ru-RU') + ' сом';
-  updateDiamondTotal();
-}));
+diamondCards.forEach((card) => card.addEventListener('click', () => selectDiamondCard(card)));
+selectDiamondCard(diamondCards.find((card) => !card.disabled));
 
 const quantityMinus = document.querySelector('[data-qty-minus]');
 const quantityPlus = document.querySelector('[data-qty-plus]');
 if (quantityMinus) quantityMinus.addEventListener('click', () => {
   const quantity = document.getElementById('diamondQuantity');
-  quantity.value = Math.max(1, Number(quantity.value) - 1);
+  quantity.value = DiamondCatalog.clampQuantity(Number(quantity.value) - 1, diamondSelected?.stock);
   updateDiamondTotal();
 });
 if (quantityPlus) quantityPlus.addEventListener('click', () => {
   const quantity = document.getElementById('diamondQuantity');
-  quantity.value = Math.min(10, Number(quantity.value) + 1);
+  quantity.value = DiamondCatalog.clampQuantity(Number(quantity.value) + 1, diamondSelected?.stock);
   updateDiamondTotal();
 });
 const diamondQuantity = document.getElementById('diamondQuantity');
@@ -55,8 +81,8 @@ if (diamondPurchase) diamondPurchase.addEventListener('click', async () => {
     playerId?.focus();
     return;
   }
-  if (playerError) playerError.textContent = '';
   if (!diamondSelected) return;
+  if (playerError) playerError.textContent = '';
   diamondPurchase.disabled = true;
   try {
     const playerIdValue = playerId.value.trim();

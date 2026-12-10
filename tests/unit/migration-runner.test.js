@@ -11,7 +11,9 @@ const categorySlugs = ['membership', 'accounts', 'special-offers', 'gift-cards',
 function fixtureDir(t, files = {
   '001_initial.sql': '-- migration 001_initial.sql',
   '002_marketplace_categories.sql': '-- migration 002_marketplace_categories.sql',
-  '003_order_player_id.sql': '-- migration 003_order_player_id.sql'
+  '003_order_player_id.sql': '-- migration 003_order_player_id.sql',
+  '004_add_diamonds_category.sql': '-- migration 004_add_diamonds_category.sql',
+  '005_add_product_diamond_amount.sql': '-- migration 005_add_product_diamond_amount.sql'
 }) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-store-migrations-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
@@ -93,10 +95,13 @@ test('fresh database applies each migration once and records it', async (t) => {
   const first = await migrate(fake.pool, { migrationsDir });
   const second = await migrate(fake.pool, { migrationsDir });
 
-  assert.deepEqual(first.applied, ['001_initial.sql', '002_marketplace_categories.sql', '003_order_player_id.sql']);
+  assert.deepEqual(first.applied, [
+    '001_initial.sql', '002_marketplace_categories.sql', '003_order_player_id.sql',
+    '004_add_diamonds_category.sql', '005_add_product_diamond_amount.sql'
+  ]);
   assert.deepEqual(second.applied, []);
-  assert.equal(fake.state.applied.length, 3);
-  assert.equal(fake.state.committedSql.length, 3);
+  assert.equal(fake.state.applied.length, 5);
+  assert.equal(fake.state.committedSql.length, 5);
   assert.equal(fake.state.lockAcquired, true);
   assert.equal(fake.state.lockReleased, true);
   assert.equal(fake.state.released, true);
@@ -107,9 +112,9 @@ test('fully verified legacy schema is baselined without rerunning SQL', async (t
   const fake = fakePool({ existingTables: coreTables, categorySlugs, hasPlayerId: true });
   const result = await migrate(fake.pool, { migrationsDir });
 
-  assert.deepEqual(result.applied, []);
-  assert.equal(fake.state.applied.length, 3);
-  assert.equal(fake.state.committedSql.length, 0);
+  assert.deepEqual(result.applied, ['004_add_diamonds_category.sql', '005_add_product_diamond_amount.sql']);
+  assert.equal(fake.state.applied.length, 5);
+  assert.equal(fake.state.committedSql.length, 2);
 });
 
 test('legacy schema without player_id applies only the additive player id migration', async (t) => {
@@ -117,9 +122,11 @@ test('legacy schema without player_id applies only the additive player id migrat
   const fake = fakePool({ existingTables: coreTables, categorySlugs, hasPlayerId: false });
   const result = await migrate(fake.pool, { migrationsDir });
 
-  assert.deepEqual(result.applied, ['003_order_player_id.sql']);
-  assert.equal(fake.state.applied.length, 3);
-  assert.equal(fake.state.committedSql.length, 1);
+  assert.deepEqual(result.applied, [
+    '003_order_player_id.sql', '004_add_diamonds_category.sql', '005_add_product_diamond_amount.sql'
+  ]);
+  assert.equal(fake.state.applied.length, 5);
+  assert.equal(fake.state.committedSql.length, 3);
   assert.match(fake.state.committedSql[0], /003_order_player_id/);
 });
 
@@ -163,7 +170,7 @@ test('changed applied migration checksum blocks subsequent migrations', async (t
   fs.writeFileSync(path.join(migrationsDir, '002_marketplace_categories.sql'), '-- changed migration');
 
   await assert.rejects(migrate(fake.pool, { migrationsDir }), /checksum changed/);
-  assert.equal(fake.state.committedSql.length, 3);
+  assert.equal(fake.state.committedSql.length, 5);
 });
 
 test('failed migration rolls back its SQL and tracking record', async (t) => {
