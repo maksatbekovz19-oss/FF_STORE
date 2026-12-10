@@ -11,7 +11,7 @@ const translations = {
 };
 
 const categoryLabels = {
-  'free-fire-diamonds': { ru: 'Алмазы Free Fire', kg: 'Free Fire Diamonds', en: 'Free Fire Diamonds' },
+  'free-fire-diamonds': { ru: 'Алмазы Free Fire', kg: 'Алмаздар', en: 'Free Fire Diamonds' },
   'gaming-accessories': { ru: 'Игровые аксессуары', kg: 'Оюн аксессуарлары', en: 'Gaming Accessories' },
   'gaming-services': { ru: 'Игровые услуги', kg: 'Оюн кызматтары', en: 'Gaming Services' },
   'graphic-design': { ru: 'Графический дизайн', kg: 'Графикалык дизайн', en: 'Graphic Design' },

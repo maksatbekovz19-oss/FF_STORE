@@ -6,7 +6,7 @@
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primaryNav"><%= t.menu %></button>
     <nav class="primary-nav" id="primaryNav" aria-label="Основная навигация">
       <a href="/"><%= locale === 'kg' ? 'Башкы бет' : locale === 'en' ? 'Home' : 'Главная' %></a>
-      <a href="/category/free-fire-diamonds"><%= locale === 'kg' ? 'Алмаздар' : locale === 'en' ? 'Diamonds' : 'Алмазы' %></a>
+      <a href="/category/free-fire-diamonds"><%= categoryLabel({ slug: 'free-fire-diamonds', name: 'Алмазы Free Fire' }) %></a>
       <a href="/category/membership"><%= locale === 'kg' ? 'Мүчөлүк' : locale === 'en' ? 'Membership' : 'Членство' %></a>
       <a href="/category/accounts"><%= locale === 'kg' ? 'Аккаунттар' : locale === 'en' ? 'Accounts' : 'Аккаунты' %></a>
       <a href="/category/special-offers"><%= locale === 'kg' ? 'Арнайы сунуштар' : locale === 'en' ? 'Promotions' : 'Акции' %></a>

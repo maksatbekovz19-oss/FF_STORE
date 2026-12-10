@@ -56,7 +56,7 @@
             <span class="coming-badge"><%= locale === 'kg' ? 'ЖАКЫНДА' : locale === 'en' ? 'COMING SOON' : 'СКОРО' %></span>
           <% } %>
           <span class="card-index">0<%= index + 1 %></span>
-          <h3><%= category.name %></h3>
+          <h3><%= categoryLabel(category) %></h3>
           <p><%= locale === 'kg' ? 'Бул бөлүмдү ачуу' : locale === 'en' ? 'Open this marketplace section' : 'Перейти в этот раздел' %></p>
           <b class="card-link"><%= t.see %> →</b>
         </a>
