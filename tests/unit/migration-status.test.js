@@ -24,26 +24,50 @@ function createPool({ tables, ledgerExists, applied = [] }) {
 test('migration status reports database name and missing core tables without a ledger', async () => {
   const status = await migrationStatus({
     pool: createPool({ tables: ['categories'], ledgerExists: false }),
-    migrations: [{ filename: '001_initial.sql' }, { filename: '002_marketplace_categories.sql' }]
+    migrations: [
+      { filename: '001_initial.sql', checksum: 'initial' },
+      { filename: '002_marketplace_categories.sql', checksum: 'categories' }
+    ]
   });
 
   assert.equal(status.database, 'ff_store');
-  assert.deepEqual(status.tables, ['categories']);
   assert.ok(status.missingTables.includes('sessions'));
-  assert.equal(status.ledgerExists, false);
-  assert.deepEqual(status.disk, ['001_initial.sql', '002_marketplace_categories.sql']);
+  assert.deepEqual(status.migrations, {
+    ledgerExists: false,
+    applied: [],
+    pending: ['001_initial.sql', '002_marketplace_categories.sql'],
+    mismatched: []
+  });
 });
 
 test('migration status reports recorded migration state and complete core schema', async () => {
   const tables = ['users', 'admins', 'categories', 'products', 'orders', 'order_items', 'payments', 'payment_events', 'sessions'];
-  const applied = [{ filename: '001_initial.sql', checksum: 'checksum', applied_at: '2026-01-01T00:00:00.000Z' }];
+  const applied = [{ filename: '001_initial.sql', checksum: 'checksum' }];
   const status = await migrationStatus({
     pool: createPool({ tables, ledgerExists: true, applied }),
-    migrations: [{ filename: '001_initial.sql' }]
+    migrations: [{ filename: '001_initial.sql', checksum: 'checksum' }, { filename: '002_marketplace_categories.sql', checksum: 'other' }]
   });
 
   assert.equal(status.database, 'ff_store');
   assert.deepEqual(status.missingTables, []);
-  assert.equal(status.ledgerExists, true);
-  assert.deepEqual(status.applied, applied);
+  assert.deepEqual(status.migrations, {
+    ledgerExists: true,
+    applied: ['001_initial.sql'],
+    pending: ['002_marketplace_categories.sql'],
+    mismatched: []
+  });
+});
+
+test('migration status exposes mismatch names without returning checksum values', async () => {
+  const status = await migrationStatus({
+    pool: createPool({
+      tables: [],
+      ledgerExists: true,
+      applied: [{ filename: '001_initial.sql', checksum: 'secret-checksum-value' }]
+    }),
+    migrations: [{ filename: '001_initial.sql', checksum: 'current-checksum' }]
+  });
+
+  assert.deepEqual(status.migrations.mismatched, ['001_initial.sql']);
+  assert.equal(JSON.stringify(status).includes('secret-checksum-value'), false);
 });

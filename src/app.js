@@ -39,6 +39,10 @@ app.post('/api/payment/webhook', rateLimit({ windowMs: 15 * 60 * 1000, limit: 30
   res.status(503).json({ error: 'Төлөм провайдери туташтырыла элек.' });
 });
 
+// This opt-in token-protected route must stay before PostgreSQL-backed sessions:
+// it needs to work precisely when the `sessions` table is missing.
+app.use('/_ops', require('./routes/migrationDiagnostics').router);
+
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: process.env.NODE_ENV === 'production' ? '7d' : 0 }));

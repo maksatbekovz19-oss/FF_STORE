@@ -21,26 +21,23 @@ async function migrationStatus(options = {}) {
       `SELECT 1 FROM information_schema.tables
        WHERE table_schema='public' AND table_name='schema_migrations'`
     );
-    if (!table.rows.length) {
-      return {
-        database: database.rows[0]?.name,
-        tables,
-        missingTables,
-        ledgerExists: false,
-        applied: [],
-        disk: migrations.map((item) => item.filename)
-      };
-    }
-    const result = await client.query(
-      'SELECT filename, checksum, applied_at FROM public.schema_migrations ORDER BY filename'
-    );
+    const result = table.rows.length
+      ? await client.query('SELECT filename, checksum FROM public.schema_migrations ORDER BY filename')
+      : { rows: [] };
+    const diskByName = new Map(migrations.map((item) => [item.filename, item.checksum]));
+    const appliedNames = result.rows.map((row) => row.filename);
+    const appliedSet = new Set(appliedNames);
     return {
       database: database.rows[0]?.name,
-      tables,
       missingTables,
-      ledgerExists: true,
-      applied: result.rows,
-      disk: migrations.map((item) => item.filename)
+      migrations: {
+        ledgerExists: table.rows.length > 0,
+        applied: appliedNames,
+        pending: migrations.map((item) => item.filename).filter((filename) => !appliedSet.has(filename)),
+        mismatched: result.rows
+          .filter((row) => diskByName.get(row.filename) !== row.checksum.trim())
+          .map((row) => row.filename)
+      }
     };
   } finally { client.release(); }
 }
@@ -53,7 +50,7 @@ async function main() {
 }
 
 if (require.main === module) {
-  main().catch((error) => { console.error(error.message); process.exitCode = 1; });
+  main().catch(() => { console.error('Migration status unavailable.'); process.exitCode = 1; });
 }
 
 module.exports = { migrationStatus };
