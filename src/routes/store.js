@@ -7,7 +7,17 @@ async function getCategories() {
   return rows;
 }
 
-router.get('/', async (req, res, next) => {
+const databaseUnavailableCodes = new Set([
+  '3D000', '28000', '28P01', '42P01', '53300', '57P01',
+  'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EHOSTUNREACH', 'ENOTFOUND',
+  'DEPTH_ZERO_SELF_SIGNED_CERT', 'SELF_SIGNED_CERT_IN_CHAIN'
+]);
+
+function isDatabaseUnavailable(error) {
+  return databaseUnavailableCodes.has(error?.code) || error?.code?.startsWith('08') === true;
+}
+
+async function renderHome(req, res, next) {
   try {
     const categories = await getCategories();
     const { rows: products } = await pool.query(`SELECT p.*, c.name AS category_name, c.slug AS category_slug
@@ -17,11 +27,19 @@ router.get('/', async (req, res, next) => {
     products.forEach((product) => { product.category_name = res.locals.categoryLabel({ slug: product.category_slug, name: product.category_name }); });
     res.render('pages/home', { title: 'FF STORE KG — Premium Gaming Store', categories, products, dbUnavailable: false });
   } catch (error) {
-    const databaseUnavailable = ['ECONNREFUSED', '3D000', '28000', '28P01', 'ENOTFOUND'].includes(error.code) || /database .* does not exist|password authentication failed|role .* does not exist|connect/i.test(error.message);
-    if (databaseUnavailable) return res.render('pages/home', { title: 'FF STORE KG — Premium Gaming Store', categories: [], products: [], dbUnavailable: true });
+    if (isDatabaseUnavailable(error)) {
+      return res.status(200).render('pages/home', {
+        title: 'FF STORE KG — Premium Gaming Store',
+        categories: [],
+        products: [],
+        dbUnavailable: true
+      });
+    }
     next(error);
   }
-});
+}
+
+router.get('/', renderHome);
 
 router.get('/category/:slug', async (req, res, next) => {
   try {
@@ -65,4 +83,6 @@ router.get('/order/confirmation/:number', async (req, res, next) => {
 });
 router.get('/track', (req, res) => res.render('pages/track', { title: 'Отследить заказ' }));
 
+router.renderHome = renderHome;
+router.isDatabaseUnavailable = isDatabaseUnavailable;
 module.exports = router;

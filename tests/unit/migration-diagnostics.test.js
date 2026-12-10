@@ -31,6 +31,18 @@ test('migration diagnostics remain disabled without a long admin token', async (
   assert.equal(response.headers['Cache-Control'], 'no-store');
 });
 
+test('a browser-style request without the bearer header receives the guarded JSON 404', async () => {
+  let statusCalls = 0;
+  const handler = createHandler({ getToken: () => token, getStatus: async () => { statusCalls += 1; } });
+  const response = mockResponse();
+
+  await handler(mockRequest(undefined), response);
+
+  assert.equal(response.statusCode, 404);
+  assert.deepEqual(response.body, { error: 'Not found' });
+  assert.equal(statusCalls, 0);
+});
+
 test('migration diagnostics require a timing-safe bearer token', () => {
   assert.equal(isAuthorized(`Bearer ${token}`, token), true);
   assert.equal(isAuthorized(`Bearer ${'b'.repeat(48)}`, token), false);

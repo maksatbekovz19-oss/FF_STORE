@@ -27,8 +27,12 @@ const categoryLabels = {
 
 function localeMiddleware(req, res, next) {
   const requested = req.query.lang;
-  if (requested && translations[requested]) req.session.locale = requested;
-  const locale = translations[req.session.locale] ? req.session.locale : 'ru';
+  if (requested && translations[requested] && req.session) req.session.locale = requested;
+  const locale = translations[req.session?.locale]
+    ? req.session.locale
+    : translations[requested]
+      ? requested
+      : 'ru';
   res.locals.locale = locale;
   res.locals.t = translations[locale];
   res.locals.categoryLabel = (category) => categoryLabels[category.slug]?.[locale] || category.name;

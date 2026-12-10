@@ -13,6 +13,8 @@ const rateLimit = require('express-rate-limit');
 const morgan = require('morgan');
 const crypto = require('crypto');
 const pool = require('./config/database');
+const storeRouter = require('./routes/store');
+const { localeMiddleware } = require('./middleware/locale');
 
 const app = express();
 
@@ -45,7 +47,19 @@ app.use('/_ops', require('./routes/migrationDiagnostics').router);
 
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
-app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: process.env.NODE_ENV === 'production' ? '7d' : 0 }));
+app.use(express.static(path.join(__dirname, '..', 'public'), {
+  maxAge: process.env.NODE_ENV === 'production' ? '7d' : 0
+}));
+
+// Keep the storefront shell and its assets available even if PostgreSQL-backed
+// sessions are unavailable because the schema has not been migrated yet.
+app.get('/', (req, res, next) => {
+  res.locals.cartCount = 0;
+  res.locals.csrfToken = '';
+  res.locals.user = null;
+  res.locals.admin = null;
+  return localeMiddleware(req, res, next);
+}, storeRouter.renderHome);
 
 app.use(session({
   store: process.env.NODE_ENV === 'production' && process.env.DATABASE_URL ? new pgSession({ pool, tableName: 'sessions', createTableIfMissing: false }) : undefined,
@@ -61,7 +75,7 @@ app.use(session({
   name: 'ff_store_session'
 }));
 
-app.use(require('./middleware/locale').localeMiddleware);
+app.use(localeMiddleware);
 
 app.get('/locale/:locale', (req, res) => {
   if (['ru', 'kg', 'en'].includes(req.params.locale)) req.session.locale = req.params.locale;
@@ -88,13 +102,29 @@ app.get('/health', async (req, res) => {
 
 app.use('/', require('./routes/seo'));
 app.use('/admin', require('./routes/admin'));
-app.use('/', require('./routes/store'));
+app.use('/', storeRouter);
 app.use('/api', require('./routes/api'));
 
 app.use((req, res) => res.status(404).render('pages/error', { title: 'Страница не найдена', status: 404, message: 'Запрошенная страница не существует.', locale: res.locals.locale || 'ru', t: res.locals.t }));
 app.use((error, req, res, next) => {
-  console.error(error);
-  res.status(error.status || 500).render('pages/error', { title: 'Произошла ошибка', status: error.status || 500, message: process.env.NODE_ENV === 'production' ? 'Произошла серверная ошибка. Повторите попытку позже.' : error.message, locale: res.locals.locale || 'ru', t: res.locals.t });
+  if (res.headersSent) return next(error);
+  console.error('Request failed');
+  const locale = res.locals.locale || 'ru';
+  const { translations } = require('./middleware/locale');
+  const status = Number.isInteger(error.status) && error.status >= 400 && error.status < 600 ? error.status : 500;
+  res.locals.locale = locale;
+  res.locals.t = res.locals.t || translations[locale] || translations.ru;
+  res.locals.cartCount = Number(res.locals.cartCount) || 0;
+  res.locals.csrfToken = res.locals.csrfToken || '';
+  res.locals.user = res.locals.user || null;
+  res.locals.admin = res.locals.admin || null;
+  return res.status(status).render('pages/error', {
+    title: 'Сайт временно недоступен',
+    status,
+    message: 'Не удалось загрузить страницу. Пожалуйста, попробуйте позже.',
+    locale,
+    t: res.locals.t
+  });
 });
 
 module.exports = app;
