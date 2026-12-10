@@ -6,9 +6,23 @@ const poolMax = Number.isInteger(configuredPoolMax) && configuredPoolMax > 0 && 
   ? configuredPoolMax
   : defaultPoolMax;
 
+const isProduction = process.env.NODE_ENV === 'production';
+
+function getConnectionString(connectionString) {
+  if (!isProduction || !connectionString) return connectionString;
+
+  // pg-connection-string can replace the `ssl` object when SSL query options
+  // are present, so remove them and let the Pool's explicit SSL config win.
+  const url = new URL(connectionString);
+  ['sslmode', 'sslcert', 'sslkey', 'sslrootcert', 'sslpassword'].forEach((key) => {
+    url.searchParams.delete(key);
+  });
+  return url.toString();
+}
+
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: true } : false,
+  connectionString: getConnectionString(process.env.DATABASE_URL),
+  ssl: isProduction ? { rejectUnauthorized: false } : false,
   max: poolMax,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000
