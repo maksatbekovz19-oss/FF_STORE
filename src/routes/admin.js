@@ -5,6 +5,7 @@ const { body, validationResult } = require('express-validator');
 const pool = require('../config/database');
 const requireAdmin = require('../middleware/adminAuth');
 const { resolveDiamondAmount, diamondAmountErrorText } = require('../services/productValidation');
+const { ORDER_STATUSES, isOrderStatus, canTransitionOrderStatus, shouldRestoreInventory } = require('../services/orderStatus');
 const router = express.Router();
 
 function validateCsrf(req, res, next) {
@@ -43,7 +44,12 @@ router.get('/dashboard', async (req, res) => {
         COUNT(*) FILTER (WHERE status='completed')::int AS completed_orders,
         COUNT(*) FILTER (WHERE status='cancelled')::int AS cancelled_orders,
         COUNT(*) FILTER (WHERE status='failed')::int AS failed_orders FROM orders`),
-      pool.query('SELECT id, order_number, customer_name, player_id, status, total, created_at FROM orders ORDER BY created_at DESC LIMIT 20'),
+      pool.query(`SELECT o.id, o.order_number, o.customer_name, o.customer_phone, o.customer_email,
+        o.player_id, o.status, o.total, o.created_at,
+        COALESCE(json_agg(json_build_object('product_name', oi.product_name, 'quantity', oi.quantity))
+          FILTER (WHERE oi.id IS NOT NULL), '[]') AS items
+        FROM orders o LEFT JOIN order_items oi ON oi.order_id=o.id
+        GROUP BY o.id ORDER BY o.created_at DESC LIMIT 20`),
       pool.query('SELECT id, category_id, name, slug, price, status, stock, diamond_amount FROM products ORDER BY created_at DESC LIMIT 20'),
       pool.query("SELECT id,name,slug FROM categories WHERE is_active=TRUE AND slug IN ('free-fire-diamonds','membership','accounts','special-offers') ORDER BY sort_order,name")
     ]);
@@ -52,16 +58,51 @@ router.get('/dashboard', async (req, res) => {
 });
 
 router.post('/orders/:id/status', validateCsrf,
-  [body('status').isIn(['pending','paid','processing','completed','cancelled','failed'])], async (req, res) => {
+  [body('status').isIn(ORDER_STATUSES)], async (req, res) => {
     const errors=validationResult(req); if(!errors.isEmpty()) return res.status(400).json({error:'Некорректный статус.'});
+    let client;
+    let transactionStarted = false;
     try {
-      const result = await pool.query('UPDATE orders SET status=$1, updated_at=NOW() WHERE id=$2',[req.body.status,req.params.id]);
-      if (result.rowCount !== 1) return res.status(404).json({error:'Заказ табылган жок.'});
+      client = await pool.connect();
+      await client.query('BEGIN');
+      transactionStarted = true;
+      const orderResult = await client.query('SELECT id, status FROM orders WHERE id=$1 FOR UPDATE', [req.params.id]);
+      if (orderResult.rowCount !== 1) {
+        await client.query('ROLLBACK');
+        transactionStarted = false;
+        return res.status(404).json({error:'Заказ табылган жок.'});
+      }
+
+      const currentStatus = orderResult.rows[0].status;
+      const nextStatus = req.body.status;
+      if (!isOrderStatus(currentStatus) || !canTransitionOrderStatus(currentStatus, nextStatus)) {
+        await client.query('ROLLBACK');
+        transactionStarted = false;
+        return res.status(409).json({error:'Бул статус өтүүсүнө уруксат жок.'});
+      }
+
+      if (currentStatus !== nextStatus && shouldRestoreInventory(currentStatus, nextStatus)) {
+        const items = await client.query(`SELECT product_id, SUM(quantity)::bigint AS quantity
+          FROM order_items WHERE order_id=$1 AND product_id IS NOT NULL
+          GROUP BY product_id ORDER BY product_id`, [req.params.id]);
+        for (const item of items.rows) {
+          await client.query('UPDATE products SET stock=stock+$1, updated_at=NOW() WHERE id=$2', [item.quantity, item.product_id]);
+        }
+      }
+
+      if (currentStatus !== nextStatus) {
+        await client.query('UPDATE orders SET status=$1, updated_at=NOW() WHERE id=$2', [nextStatus, req.params.id]);
+      }
+      await client.query('COMMIT');
+      transactionStarted = false;
       res.redirect('/admin/dashboard');
     } catch (error) {
       console.error('Order status update failed', error);
+      if (transactionStarted) {
+        try { await client.query('ROLLBACK'); } catch (_) {}
+      }
       res.status(500).json({error:'Статус жаңыртылбай калды.'});
-    }
+    } finally { client?.release(); }
   });
 
 router.post('/products/:id', validateCsrf,

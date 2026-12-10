@@ -98,16 +98,17 @@
 
   <h2><%= locale === 'kg' ? 'Заказдар' : locale === 'en' ? 'Orders' : 'Заказы' %></h2>
   <table class="admin-table">
-    <thead><tr><th><%= locale === 'kg' ? 'Номер' : locale === 'en' ? 'Number' : 'Номер' %></th><th><%= locale === 'kg' ? 'Кардар' : locale === 'en' ? 'Customer' : 'Клиент' %></th><th>Player ID</th><th><%= locale === 'kg' ? 'Сумма' : locale === 'en' ? 'Total' : 'Сумма' %></th><th><%= locale === 'kg' ? 'Статус' : locale === 'en' ? 'Status' : 'Статус' %></th></tr></thead>
+    <thead><tr><th><%= locale === 'kg' ? 'Номер' : locale === 'en' ? 'Number' : 'Номер' %></th><th><%= locale === 'kg' ? 'Кардар' : locale === 'en' ? 'Customer' : 'Клиент' %></th><th><%= locale === 'kg' ? 'Телефон' : locale === 'en' ? 'Phone' : 'Телефон' %></th><th>Email</th><th><%= locale === 'kg' ? 'Товар / пакет' : locale === 'en' ? 'Product / package' : 'Товар / набор' %></th><th>Player ID</th><th><%= locale === 'kg' ? 'Сумма' : locale === 'en' ? 'Total' : 'Сумма' %></th><th><%= locale === 'kg' ? 'Статус' : locale === 'en' ? 'Status' : 'Статус' %></th></tr></thead>
     <tbody>
       <% orders.forEach(function(order) { %>
-        <tr><td><%= order.order_number %></td><td><%= order.customer_name %></td><td><%= order.player_id || '—' %></td><td><%= Number(order.total).toLocaleString('ru-RU') %></td>
-          <td><form method="post" action="/admin/orders/<%= order.id %>/status"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><select name="status" onchange="this.form.submit()"><% ['pending','paid','processing','completed','cancelled','failed'].forEach(function(status) { %><option value="<%= status %>" <%= order.status === status ? 'selected' : '' %>><%= status === 'pending' ? 'Күтүүдө' : status === 'paid' ? 'Төлөндү' : status === 'processing' ? 'Аткарылууда' : status === 'completed' ? 'Аткарылды' : status === 'cancelled' ? 'Жокко чыгарылды' : 'Ката' %></option><% }); %></select></form></td>
+        <tr><td><%= order.order_number %></td><td><%= order.customer_name %></td><td><%= order.customer_phone || '—' %></td><td><%= order.customer_email || '—' %></td><td><% (order.items || []).forEach(function(item) { %><div><%= item.product_name %> × <%= item.quantity %></div><% }); %></td><td><%= order.player_id || '—' %></td><td><%= Number(order.total).toLocaleString('ru-RU') %></td>
+          <td><form method="post" action="/admin/orders/<%= order.id %>/status" data-order-status-form><input type="hidden" name="_csrf" value="<%= csrfToken %>"><select name="status"><% ['pending','paid','processing','completed','cancelled','failed'].forEach(function(status) { %><option value="<%= status %>" <%= order.status === status ? 'selected' : '' %>><%= status === 'pending' ? 'Күтүүдө' : status === 'paid' ? 'Төлөндү' : status === 'processing' ? 'Аткарылууда' : status === 'completed' ? 'Аткарылды' : status === 'cancelled' ? 'Жокко чыгарылды' : 'Ката' %></option><% }); %></select></form></td>
         </tr>
       <% }); %>
     </tbody>
   </table>
 </main>
 <script src="/js/admin-products.js" defer></script>
+<script src="/js/admin-orders.js" defer></script>
 </body>
 </html>

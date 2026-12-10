@@ -52,5 +52,5 @@ test('diamond package styling keeps tablet and narrow mobile layouts', () => {
   assert.match(css, /@media\s*\(max-width:\s*980px\)/);
   assert.match(css, /@media\s*\(max-width:\s*620px\)/);
   assert.match(css, /\.diamond-card:focus-visible/);
-  assert.match(css, /\.diamond-card\[disabled\]/);
+  assert.match(css, /\.diamond-card(?::disabled|\[disabled\])/);
 });
