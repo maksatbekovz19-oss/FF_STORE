@@ -1,1 +1,12 @@
-<!DOCTYPE html><html lang="<%= locale %>"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><title><%=title%></title><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/responsive.css"></head><body><%-include('../partials/header')%><main><div class="page-hero"><p class="eyebrow">CART</p><h1><%= t.cart %></h1></div><div class="cart-layout" data-cart-root></div></main><%-include('../partials/footer')%><div class="toast-region" id="toastRegion"></div><script src="/js/main.js" defer></script></body></html>
+<!DOCTYPE html>
+<html lang="<%= locale %>">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#090909"><title><%= title %></title><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/responsive.css"></head>
+<body>
+<%- include('../partials/header') %>
+<main>
+  <div class="page-hero"><p class="eyebrow"><%= locale === 'kg' ? 'Сатып алу' : locale === 'en' ? 'Your selection' : 'Покупка' %></p><h1><%= t.cart %></h1><p><%= locale === 'kg' ? 'Тандалган товарларды текшерип, заказды улантыңыз.' : locale === 'en' ? 'Review your selection and continue to checkout.' : 'Проверьте выбранные товары и перейдите к оформлению.' %></p></div>
+  <section class="cart-layout" aria-label="<%= t.cart %>"><div class="cart-loading" role="status" data-cart-root><span class="loading-mark" aria-hidden="true">◆</span><span><%= locale === 'kg' ? 'Корзина жүктөлүүдө…' : locale === 'en' ? 'Loading your cart…' : 'Загружаем корзину…' %></span></div></section>
+</main>
+<%- include('../partials/footer') %><div class="toast-region" id="toastRegion" aria-live="polite"></div><script src="/js/main.js" defer></script>
+</body>
+</html>

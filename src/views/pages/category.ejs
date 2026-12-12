@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width">
+  <meta name="theme-color" content="#090909">
   <title><%= title %></title>
   <meta name="description" content="<%= category.description || title %>">
   <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/marketplace.css">
   <link rel="stylesheet" href="/css/responsive.css">
   <% if (category.slug === 'free-fire-diamonds') { %><link rel="stylesheet" href="/css/diamonds.css"><% } %>
 </head>
@@ -16,31 +18,32 @@
   const diamondUnit = (amount) => locale === 'kg' ? 'алмаз' : locale === 'en' ? 'diamonds' : (Math.abs(Number(amount)) % 100 > 10 && Math.abs(Number(amount)) % 100 < 20) ? 'алмазов' : Math.abs(Number(amount)) % 10 === 1 ? 'алмаз' : Math.abs(Number(amount)) % 10 > 1 && Math.abs(Number(amount)) % 10 < 5 ? 'алмаза' : 'алмазов';
   const firstAvailableIndex = products.findIndex((product) => Number(product.stock) > 0 && Number(product.diamond_amount) > 0);
 %>
-  <section class="diamond-page">
+  <section class="diamond-page" aria-labelledby="diamondTitle">
     <div class="diamond-hero">
-      <div class="diamond-game-icon"><span>◆</span></div>
+      <div class="diamond-game-icon" aria-hidden="true"><span>◆</span></div>
       <div>
         <p class="eyebrow">FF STORE KG</p>
-        <h1>Free Fire</h1>
+        <h1 id="diamondTitle"><%= locale === 'kg' ? 'Free Fire алмаздары' : locale === 'en' ? 'Free Fire diamonds' : 'Алмазы Free Fire' %></h1>
         <p class="diamond-rating"><%= locale === 'kg' ? 'Алмаз топтомун тандап, заказды оңой бериңиз.' : locale === 'en' ? 'Choose a diamond package and place your order in a few steps.' : 'Выберите набор алмазов и оформите заказ за несколько шагов.' %></p>
       </div>
     </div>
 
     <div class="trust-row">
-      <div class="trust-item"><b>24</b><span><%= locale === 'kg' ? '24/7 колдоо' : locale === 'en' ? '24/7 support' : 'Поддержка 24/7' %></span></div>
-      <div class="trust-item"><b>◆</b><span><%= locale === 'kg' ? 'Коопсуз төлөм' : locale === 'en' ? 'Secure payment' : 'Безопасная оплата' %></span></div>
+      <div class="trust-item"><b>01</b><span><%= locale === 'kg' ? 'Заказды көзөмөлдөө' : locale === 'en' ? 'Order tracking' : 'Отслеживание заказа' %></span></div>
+      <div class="trust-item"><b>✓</b><span><%= locale === 'kg' ? 'Ачык заказ шарттары' : locale === 'en' ? 'Clear order details' : 'Понятные условия заказа' %></span></div>
       <div class="trust-item"><b>↯</b><span><%= locale === 'kg' ? 'Тез иштетүү' : locale === 'en' ? 'Fast processing' : 'Быстрая обработка' %></span></div>
     </div>
 
     <div class="diamond-layout">
-      <section class="diamond-panel">
+      <section class="diamond-panel" aria-labelledby="packageTitle">
         <div class="diamond-panel-head">
-          <h2><%= locale === 'kg' ? 'Алмаз топтомун тандаңыз' : locale === 'en' ? 'Choose a diamond package' : 'Выберите набор алмазов' %></h2>
+          <p class="kicker"><%= locale === 'kg' ? 'Товарлар' : locale === 'en' ? 'The collection' : 'Каталог' %></p>
+          <h2 id="packageTitle"><%= locale === 'kg' ? 'Алмаз топтомун тандаңыз' : locale === 'en' ? 'Choose a diamond package' : 'Выберите набор алмазов' %></h2>
           <p><%= locale === 'kg' ? 'Саны, баасы жана запасы ар бир топтомдо көрсөтүлгөн.' : locale === 'en' ? 'Amount, price, and availability are shown for every package.' : 'Количество, цена и наличие указаны для каждого набора.' %></p>
         </div>
         <div class="diamond-packages">
           <% if (!products.length) { %>
-            <div class="marketplace-empty" role="status"><div class="empty-symbol">◇</div><h2><%= locale === 'kg' ? 'Азырынча товар жок' : locale === 'en' ? 'No packages available yet' : 'Наборов пока нет' %></h2></div>
+            <div class="marketplace-empty diamond-empty" role="status"><div class="empty-symbol" aria-hidden="true">◇</div><h2><%= locale === 'kg' ? 'Азырынча товар жок' : locale === 'en' ? 'No packages available yet' : 'Наборов пока нет' %></h2><p><%= locale === 'kg' ? 'Жаңы топтомдор кошулганда бул жерде көрсөтүлөт.' : locale === 'en' ? 'New packages will appear here when available.' : 'Новые наборы появятся здесь, когда будут доступны.' %></p></div>
           <% } %>
           <% products.forEach(function(product, index) {
             const amountAvailable = Number.isInteger(Number(product.diamond_amount)) && Number(product.diamond_amount) > 0;
@@ -70,13 +73,15 @@
 
       <aside class="order-panel" data-diamond-order>
         <h2><%= locale === 'kg' ? 'Заказ' : locale === 'en' ? 'Order' : 'Заказ' %></h2>
+        <p class="order-kicker"><%= locale === 'kg' ? 'Бир нече кадам калды' : locale === 'en' ? 'One quick step' : 'Остался один шаг' %></p>
         <label class="order-field">
-          <span><%= locale === 'kg' ? 'Оюнчунун ID' : locale === 'en' ? 'Player ID' : 'ID игрока' %></span>
-          <input id="playerId" name="playerId" inputmode="numeric" autocomplete="off" placeholder="123456789">
-          <div class="field-error" data-player-error></div>
+          <span><%= locale === 'kg' ? 'Free Fire Player ID' : locale === 'en' ? 'Free Fire Player ID' : 'Player ID Free Fire' %></span>
+          <input id="playerId" name="playerId" inputmode="numeric" autocomplete="off" placeholder="123456789" aria-describedby="playerIdHint playerError">
+          <small class="field-hint" id="playerIdHint"><%= locale === 'kg' ? 'Оюндагы профилиңизден Player ID табыңыз.' : locale === 'en' ? 'Find your Player ID in your in-game profile.' : 'Найдите Player ID в игровом профиле.' %></small>
+          <div class="field-error" id="playerError" data-player-error aria-live="polite"></div>
         </label>
         <div class="order-field">
-          <span><%= locale === 'kg' ? 'Тандалган топтом' : locale === 'en' ? 'Selected package' : 'Выбранный набор' %></span>
+          <span><%= locale === 'kg' ? 'Сиз тандаган топтом' : locale === 'en' ? 'Your package' : 'Ваш набор' %></span>
           <div class="order-selection">
             <strong data-selected-name><%= firstAvailableIndex >= 0 ? products[firstAvailableIndex].name : (locale === 'kg' ? 'Жеткиликтүү топтом жок' : locale === 'en' ? 'No package available' : 'Нет доступных наборов') %></strong>
             <span data-selected-amount><%= firstAvailableIndex >= 0 ? `${Number(products[firstAvailableIndex].diamond_amount).toLocaleString(locale === 'en' ? 'en-US' : 'ru-RU')} ${diamondUnit(products[firstAvailableIndex].diamond_amount)}` : '' %></span>
@@ -91,15 +96,12 @@
             <button type="button" data-qty-plus <%= firstAvailableIndex < 0 ? 'disabled' : '' %> aria-label="<%= locale === 'kg' ? 'Санын көбөйтүү' : locale === 'en' ? 'Increase quantity' : 'Увеличить количество' %>">+</button>
           </div>
         </div>
-        <label class="order-field">
-          <span><%= locale === 'kg' ? 'Төлөм ыкмасы' : locale === 'en' ? 'Payment method' : 'Способ оплаты' %></span>
-          <select id="paymentMethod"><option value="pending"><%= locale === 'kg' ? 'Провайдерди тандоо' : locale === 'en' ? 'Choose provider' : 'Выбрать провайдера' %></option></select>
-        </label>
         <div class="order-total">
           <span><%= locale === 'kg' ? 'Жалпы сумма' : locale === 'en' ? 'Total' : 'Итого' %></span>
           <strong data-total><%= firstAvailableIndex >= 0 ? Number(products[firstAvailableIndex].price).toLocaleString(locale === 'en' ? 'en-US' : 'ru-RU') + ' сом' : '0 сом' %></strong>
         </div>
-        <button type="button" class="button button-primary purchase-button" data-diamond-purchase <%= firstAvailableIndex < 0 ? 'disabled' : '' %>><%= locale === 'kg' ? 'Сатып алуу' : locale === 'en' ? 'Purchase' : 'Купить' %></button>
+        <button type="button" class="button button-primary purchase-button" data-diamond-purchase <%= firstAvailableIndex < 0 ? 'disabled' : '' %>><%= locale === 'kg' ? 'Заказды улантуу' : locale === 'en' ? 'Continue to order' : 'Продолжить заказ' %></button>
+        <p class="order-note"><%= locale === 'kg' ? 'Төлөм жана жеткирүү шарттарын администратор өзүнчө тактайт.' : locale === 'en' ? 'Payment and delivery details are confirmed with an administrator.' : 'Способ оплаты и сроки доставки согласуются с администратором.' %></p>
       </aside>
     </div>
   </section>
@@ -107,17 +109,18 @@
   <section class="category-marketplace">
     <div class="category-marketplace-head"><div><p class="eyebrow">FF STORE KG</p><h1><%= category.name %></h1></div><p><%= category.description || '' %></p></div>
     <% if (section.membership) { %>
-      <div class="membership-types"><% ['Weekly Membership','Monthly Membership','Booyah Pass','EVO Pass'].forEach(function(name,index) { %><div class="membership-type"><span>0<%= index + 1 %></span><strong><%= name %></strong></div><% }); %></div>
+      <% const membershipNames = locale === 'kg' ? ['Апталык мүчөлүк','Айлык мүчөлүк','Booyah Pass','EVO Pass'] : locale === 'en' ? ['Weekly Membership','Monthly Membership','Booyah Pass','EVO Pass'] : ['Недельная подписка','Месячная подписка','Booyah Pass','EVO Pass']; %>
+      <div class="membership-types" aria-label="<%= locale === 'kg' ? 'Мүчөлүк түрлөрү' : locale === 'en' ? 'Membership types' : 'Варианты подписки' %>"><% membershipNames.forEach(function(name,index) { %><div class="membership-type"><span>0<%= index + 1 %></span><strong><%= name %></strong></div><% }); %></div>
     <% } %>
     <% if (section.comingSoon) { %>
       <div class="marketplace-empty"><div class="empty-symbol">◆</div><h2><%= locale === 'kg' ? 'Жакында' : locale === 'en' ? 'COMING SOON' : 'СКОРО ОТКРЫТИЕ' %></h2><p><%= locale === 'kg' ? 'Бул бөлүмгө товарлар жакында кошулат.' : locale === 'en' ? 'Products for this section will be available soon.' : 'Товары для этого раздела появятся скоро.' %></p></div>
     <% } else { %>
       <% if (section.accounts) { %>
-        <div class="category-tools"><input type="search" name="accountSearch" placeholder="<%= locale === 'kg' ? 'Аккаунт издөө' : locale === 'en' ? 'Search accounts' : 'Поиск аккаунтов' %>"><select id="accountRegion"><option value=""><%= locale === 'kg' ? 'Бардык аймактар' : locale === 'en' ? 'All regions' : 'Все регионы' %></option><option>Kyrgyzstan</option><option>Russia</option><option>International</option></select></div>
+        <div class="category-tools"><label class="sr-only" for="accountSearch"><%= locale === 'kg' ? 'Аккаунт издөө' : locale === 'en' ? 'Search accounts' : 'Поиск аккаунтов' %></label><input id="accountSearch" type="search" name="accountSearch" placeholder="<%= locale === 'kg' ? 'Аккаунт издөө' : locale === 'en' ? 'Search accounts' : 'Поиск аккаунтов' %>"></div>
       <% } %>
-      <section class="catalog-layout"><div class="product-grid">
+      <section class="catalog-layout" aria-label="<%= category.name %>"><div class="product-grid">
         <% if (!products.length) { %><div class="marketplace-empty"><div class="empty-symbol">◇</div><h2><%= section.accounts ? (locale === 'kg' ? 'Аккаунттар азыр жок' : locale === 'en' ? 'No accounts available' : 'Аккаунтов пока нет') : (locale === 'kg' ? 'Товарлар азыр жок' : locale === 'en' ? 'No products available' : 'Товаров пока нет') %></h2></div><% } %>
-        <% products.forEach(function(product) { %><article class="product-card"><a class="product-image" href="/product/<%= product.slug %>"><span><%= category.name %></span></a><div class="product-body"><p><%= category.name %></p><h3><a href="/product/<%= product.slug %>"><%= product.name %></a></h3><div class="product-foot"><strong><%= Number(product.price).toLocaleString('ru-RU') %> сом</strong><button class="add-cart" data-product-id="<%= product.id %>" type="button"><%= t.inCart %></button></div></div></article><% }); %>
+        <% products.forEach(function(product) { %><article class="product-card"><a class="product-image" href="/product/<%= product.slug %>"><% if (product.image_url) { %><img src="<%= product.image_url %>" alt="<%= product.name %>" loading="lazy"><% } %><span><%= category.name %></span></a><div class="product-body"><p><%= category.name %></p><h3><a href="/product/<%= product.slug %>"><%= product.name %></a></h3><div class="product-foot"><strong><%= Number(product.price).toLocaleString(locale === 'en' ? 'en-US' : 'ru-RU') %> сом</strong><button class="add-cart" data-product-id="<%= product.id %>" type="button"><%= t.inCart %></button></div></div></article><% }); %>
       </div></section>
     <% } %>
   </section>

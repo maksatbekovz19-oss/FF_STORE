@@ -1,4 +1,5 @@
 const test = require('node:test');
+require('./requireTestDatabase');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const request = require('supertest');
@@ -21,6 +22,7 @@ test('cart page renders', async () => {
   const response = await request(app).get('/cart');
   assert.equal(response.status, 200);
   assert.match(response.text, /Корзина/);
+  assert.match(response.text, /data-cart-root/);
 });
 
 test('checkout asks for a valid Free Fire Player ID', async () => {
@@ -28,6 +30,17 @@ test('checkout asks for a valid Free Fire Player ID', async () => {
   assert.equal(response.status, 200);
   assert.match(response.text, /name="playerId"/);
   assert.match(response.text, /pattern="\[0-9\]\{5,12\}"/);
+  assert.match(response.text, /data-checkout-items/);
+  assert.match(response.text, /data-checkout-total/);
+});
+
+test('storefront design assets are served by Express', async () => {
+  for (const asset of ['/css/styles.css', '/css/marketplace.css', '/css/responsive.css', '/js/main.js', '/images/obsidian-crystal.svg']) {
+    const response = await request(app).get(asset);
+    assert.equal(response.status, 200, `${asset} should be available`);
+    const bodyLength = response.text?.length || response.body?.length || 0;
+    assert.ok(bodyLength > 0, `${asset} should not be empty`);
+  }
 });
 
 test('cart supports add, update quantity and remove', async () => {

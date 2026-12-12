@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="288" y1="74" x2="1290" y2="816" gradientUnits="userSpaceOnUse"><stop stop-color="#17140e"/><stop offset=".42" stop-color="#0d0d0b"/><stop offset="1" stop-color="#070707"/></linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(467 0 0 376 1008 442)" gradientUnits="userSpaceOnUse"><stop stop-color="#d6ad57" stop-opacity=".22"/><stop offset="1" stop-color="#d6ad57" stop-opacity="0"/></radialGradient>
+    <linearGradient id="facetA" x1="776" y1="234" x2="1122" y2="634" gradientUnits="userSpaceOnUse"><stop stop-color="#f2d58c" stop-opacity=".78"/><stop offset=".5" stop-color="#b68b3e" stop-opacity=".22"/><stop offset="1" stop-color="#f2d58c" stop-opacity=".04"/></linearGradient>
+    <linearGradient id="facetB" x1="1035" y1="293" x2="870" y2="623" gradientUnits="userSpaceOnUse"><stop stop-color="#fff0c0" stop-opacity=".46"/><stop offset="1" stop-color="#8f682b" stop-opacity=".05"/></linearGradient>
+    <filter id="blur" x="575" y="100" width="765" height="727" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="54"/></filter>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0v48" stroke="#d6ad57" stroke-opacity=".06"/></pattern>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h1440v900H0z"/><path fill="url(#grid)" opacity=".55" d="M0 0h1440v900H0z"/><ellipse cx="1008" cy="464" fill="url(#glow)" rx="467" ry="376"/>
+  <g filter="url(#blur)" opacity=".34"><path fill="#d6ad57" d="m940 206 163 89 84 253-218 159-233-154 59-250z"/></g>
+  <g opacity=".9"><path d="m956 207 147 88 84 253-218 159-233-154 59-250z" fill="url(#facetA)" stroke="#f2d58c" stroke-opacity=".48"/><path d="m956 207-20 296 233 204-66-412-147-88Z" fill="url(#facetB)" stroke="#f2d58c" stroke-opacity=".28"/><path d="m956 207 147 88-127 208-40-296Z" fill="#fff0c0" fill-opacity=".18" stroke="#f2d58c" stroke-opacity=".32"/><path d="m1103 295 84 253-211-45 127-208Z" fill="#3c2c15" fill-opacity=".35" stroke="#f2d58c" stroke-opacity=".32"/><path d="m936 503 40 204 218-159-218-45-40 0Z" fill="#d6ad57" fill-opacity=".13" stroke="#f2d58c" stroke-opacity=".36"/><path d="m779 453 157 50 20-296-177 246Z" fill="#fff0c0" fill-opacity=".1" stroke="#f2d58c" stroke-opacity=".26"/></g>
+  <g stroke="#d6ad57" stroke-opacity=".24"><path d="M720 150h122M1145 710h180M1220 184v86M700 684v70"/><circle cx="1256" cy="388" r="4" fill="#f2d58c"/><circle cx="724" cy="340" r="3" fill="#f2d58c"/></g>
+</svg>

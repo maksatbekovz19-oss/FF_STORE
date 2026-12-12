@@ -1,1 +1,16 @@
-<!DOCTYPE html><html lang="<%= locale %>"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><title><%=title%></title><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/responsive.css"></head><body><%-include('../partials/header')%><main><div class="page-hero" style="text-align:center"><p class="eyebrow">ORDER TRACKING</p><h1><%= t.trackTitle %></h1></div><form class="track-form" data-track-form><label for="number"><%= t.orderNumber %></label><input id="number" name="number" required placeholder="FF..."><button class="button button-primary" type="submit"><%= t.trackButton %></button><div class="track-result" data-track-result></div></form></main><%-include('../partials/footer')%><div class="toast-region" id="toastRegion"></div><script src="/js/main.js" defer></script></body></html>
+<!DOCTYPE html>
+<html lang="<%= locale %>">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#090909"><title><%= title %></title><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/responsive.css"></head>
+<body>
+<%- include('../partials/header') %>
+<main>
+  <div class="page-hero track-heading"><p class="eyebrow"><%= locale === 'kg' ? 'Заказ маалыматы' : locale === 'en' ? 'Order details' : 'Ваш заказ' %></p><h1><%= t.trackTitle %></h1><p><%= locale === 'kg' ? 'Заказ номерин киргизип, учурдагы абалын көрүңүз.' : locale === 'en' ? 'Enter your order number to see its latest status.' : 'Введите номер заказа, чтобы узнать его статус.' %></p></div>
+  <form class="track-form" data-track-form>
+    <label for="number"><%= t.orderNumber %></label>
+    <div class="track-controls"><input id="number" name="number" required placeholder="FF…" autocomplete="off"><button class="button button-primary" type="submit"><%= t.trackButton %><span aria-hidden="true">↗</span></button></div>
+    <div class="track-result" data-track-result aria-live="polite"><%= locale === 'kg' ? 'Заказдын маалыматы бул жерде көрүнөт.' : locale === 'en' ? 'Your order details will appear here.' : 'Информация о заказе появится здесь.' %></div>
+  </form>
+</main>
+<%- include('../partials/footer') %><div class="toast-region" id="toastRegion" aria-live="polite"></div><script src="/js/main.js" defer></script>
+</body>
+</html>

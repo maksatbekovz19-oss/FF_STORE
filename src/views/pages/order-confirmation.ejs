@@ -1,1 +1,23 @@
-<!DOCTYPE html><html lang="<%= locale %>"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><title><%= title %></title><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/responsive.css"></head><body><%- include('../partials/header') %><main><section class="page-hero" style="text-align:center"><p class="eyebrow">FF STORE KG</p><h1><%= locale === 'kg' ? 'Заказ кабыл алынды' : locale === 'en' ? 'Order received' : 'Заказ принят' %></h1><p><%= locale === 'kg' ? 'Заказыңыз сакталды. Администратор аны текшерип, сиз менен байланышат.' : locale === 'en' ? 'Your order has been saved. An administrator will review it and contact you.' : 'Ваш заказ сохранён. Администратор проверит его и свяжется с вами.' %></p><div class="checkout-summary" style="max-width:560px;margin:24px auto"><p><%= locale === 'kg' ? 'Заказ номери' : locale === 'en' ? 'Order number' : 'Номер заказа' %>: <strong><%= order.order_number %></strong></p><p><%= locale === 'kg' ? 'Статус' : locale === 'en' ? 'Status' : 'Статус' %>: <strong><%= order.status %></strong></p><p><%= locale === 'kg' ? 'Жалпы сумма' : locale === 'en' ? 'Total' : 'Итого' %>: <strong><%= Number(order.total).toLocaleString('ru-RU') %> сом</strong></p><p><%= locale === 'kg' ? 'Төлөм заказ кабыл алынгандан кийин өзүнчө макулдашылат.' : locale === 'en' ? 'Payment is arranged separately after the order is received.' : 'Оплата согласуется отдельно после получения заказа.' %></p></div><a class="button button-primary" href="/track"><%= t.trackButton %></a></section></main><%- include('../partials/footer') %><script src="/js/main.js" defer></script></body></html>
+<!DOCTYPE html>
+<html lang="<%= locale %>">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#090909"><title><%= title %></title><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/responsive.css"></head>
+<body>
+<%- include('../partials/header') %>
+<main>
+  <section class="confirmation-page">
+    <span class="confirmation-icon" aria-hidden="true">✓</span>
+    <p class="eyebrow"><%= locale === 'kg' ? 'FF STORE KG · ЗАКАЗ' : locale === 'en' ? 'FF STORE KG · ORDER' : 'FF STORE KG · ЗАКАЗ' %></p>
+    <h1><%= locale === 'kg' ? 'Заказ кабыл алынды' : locale === 'en' ? 'Order received' : 'Заказ принят' %></h1>
+    <p class="confirmation-copy"><%= locale === 'kg' ? 'Заказыңыз сакталды. Администратор аны текшерип, сиз менен байланышат.' : locale === 'en' ? 'Your order has been saved. An administrator will review it and contact you.' : 'Ваш заказ сохранён. Администратор проверит его и свяжется с вами.' %></p>
+    <div class="confirmation-details">
+      <div><span><%= locale === 'kg' ? 'Заказ номери' : locale === 'en' ? 'Order number' : 'Номер заказа' %></span><strong><%= order.order_number %></strong></div>
+      <div><span><%= locale === 'kg' ? 'Статус' : locale === 'en' ? 'Status' : 'Статус' %></span><strong><%= order.status === 'pending' ? (locale === 'kg' ? 'Күтүүдө' : locale === 'en' ? 'Pending' : 'Ожидает подтверждения') : order.status %></strong></div>
+      <div><span><%= locale === 'kg' ? 'Жалпы сумма' : locale === 'en' ? 'Total' : 'Итого' %></span><strong><%= Number(order.total).toLocaleString(locale === 'en' ? 'en-US' : 'ru-RU') %> сом</strong></div>
+    </div>
+    <p class="checkout-payment-note"><%= locale === 'kg' ? 'Төлөм заказ кабыл алынгандан кийин өзүнчө макулдашылат.' : locale === 'en' ? 'Payment is arranged separately after the order is received.' : 'Оплата согласуется отдельно после получения заказа.' %></p>
+    <div class="confirmation-actions"><a class="button button-primary" href="/track"><%= t.trackButton %><span aria-hidden="true">↗</span></a><a class="text-link" href="/"><%= locale === 'kg' ? 'Дүкөнгө кайтуу' : locale === 'en' ? 'Return to store' : 'Вернуться в магазин' %></a></div>
+  </section>
+</main>
+<%- include('../partials/footer') %>
+</body>
+</html>

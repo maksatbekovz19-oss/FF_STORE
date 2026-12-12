@@ -1,1 +1,29 @@
-<!DOCTYPE html><html lang="<%= locale %>"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><title><%=title%></title><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/responsive.css"></head><body><%-include('../partials/header')%><main><div class="page-hero"><p class="eyebrow">CHECKOUT</p><h1><%= t.checkout %></h1></div><div class="checkout-layout"><form class="checkout-form" data-checkout-form><label><%= locale === 'kg' ? 'Free Fire Player ID' : locale === 'en' ? 'Free Fire Player ID' : 'Free Fire Player ID' %><input name="playerId" value="<%= typeof playerId !== 'undefined' ? playerId : '' %>" inputmode="numeric" autocomplete="off" required pattern="[0-9]{5,12}" minlength="5" maxlength="12"></label><label><%= t.name %><input name="name" required minlength="2" maxlength="120"></label><label>Email<input name="email" type="email" required maxlength="255"></label><label><%= t.phone %><input name="phone" type="tel" required minlength="7" maxlength="32"></label><button class="button button-primary" type="submit"><%= t.checkoutButton %></button></form><aside class="checkout-summary"><h3><%= locale === 'kg' ? 'Заказ' : locale === 'en' ? 'Order' : 'Заказ' %></h3><p><%= locale === 'kg' ? 'Заказын түзгөндөн кийин номер аласыз.' : locale === 'en' ? 'You will receive an order number after checkout.' : 'После оформления вы получите номер заказа.' %></p><p><%= locale === 'kg' ? 'Төлөм заказ кабыл алынгандан кийин өзүнчө макулдашылат.' : locale === 'en' ? 'Payment will be arranged after the order is received.' : 'Оплата согласуется отдельно после получения заказа.' %></p></aside></div></main><%-include('../partials/footer')%><div class="toast-region" id="toastRegion"></div><script src="/js/main.js" defer></script></body></html>
+<!DOCTYPE html>
+<html lang="<%= locale %>">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#090909"><title><%= title %></title><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/responsive.css"></head>
+<body>
+<%- include('../partials/header') %>
+<main>
+  <div class="page-hero"><p class="eyebrow"><%= locale === 'kg' ? 'Акыркы кадам' : locale === 'en' ? 'Almost there' : 'Последний шаг' %></p><h1><%= t.checkout %></h1><p><%= locale === 'kg' ? 'Байланыш маалыматыңызды калтырыңыз — заказдын ырастоосун аласыз.' : locale === 'en' ? 'Add your contact details to receive your order confirmation.' : 'Оставьте контакты, чтобы получить подтверждение заказа.' %></p></div>
+  <div class="checkout-layout">
+    <form class="checkout-form" data-checkout-form>
+      <p class="form-heading"><%= locale === 'kg' ? 'Байланыш маалыматы' : locale === 'en' ? 'Contact details' : 'Контактные данные' %></p>
+      <label for="checkoutPlayerId"><%= locale === 'kg' ? 'Free Fire Player ID' : 'Free Fire Player ID' %><input id="checkoutPlayerId" name="playerId" value="<%= typeof playerId !== 'undefined' ? playerId : '' %>" inputmode="numeric" autocomplete="off" required pattern="[0-9]{5,12}" minlength="5" maxlength="12" aria-describedby="checkoutPlayerHint"></label>
+      <small class="field-hint" id="checkoutPlayerHint"><%= locale === 'kg' ? 'Оюндагы профилиңизден ID көчүрүп алыңыз.' : locale === 'en' ? 'Copy the ID from your in-game profile.' : 'Скопируйте ID из игрового профиля.' %></small>
+      <label for="checkoutName"><%= t.name %><input id="checkoutName" name="name" required minlength="2" maxlength="120" autocomplete="name"></label>
+      <label for="checkoutEmail">Email<input id="checkoutEmail" name="email" type="email" required maxlength="255" autocomplete="email"></label>
+      <label for="checkoutPhone"><%= t.phone %><input id="checkoutPhone" name="phone" type="tel" required minlength="7" maxlength="32" autocomplete="tel"></label>
+      <button class="button button-primary checkout-submit" type="submit" disabled><%= t.checkoutButton %><span aria-hidden="true">↗</span></button>
+    </form>
+    <aside class="checkout-summary" aria-labelledby="checkoutSummaryTitle">
+      <p class="kicker"><%= locale === 'kg' ? 'Сиздин заказ' : locale === 'en' ? 'Your order' : 'Ваш заказ' %></p>
+      <h2 id="checkoutSummaryTitle"><%= locale === 'kg' ? 'Жыйынтык' : locale === 'en' ? 'Summary' : 'Итог' %></h2>
+      <div class="checkout-cart-items" data-checkout-items role="status"><%= locale === 'kg' ? 'Корзина жүктөлүүдө…' : locale === 'en' ? 'Loading your cart…' : 'Загружаем корзину…' %></div>
+      <div class="checkout-total-row"><span><%= locale === 'kg' ? 'Жалпы сумма' : locale === 'en' ? 'Total' : 'Итого' %></span><strong data-checkout-total>—</strong></div>
+      <p class="checkout-payment-note"><%= locale === 'kg' ? 'Онлайн төлөм азырынча жок. Төлөм жана жеткирүү шарттарын заказ кабыл алынгандан кийин администратор тактайт.' : locale === 'en' ? 'Online payment is not available yet. An administrator will confirm payment and delivery after receiving your order.' : 'Онлайн-оплата пока недоступна. Администратор подтвердит способ оплаты и доставку после получения заказа.' %></p>
+    </aside>
+  </div>
+</main>
+<%- include('../partials/footer') %><div class="toast-region" id="toastRegion" aria-live="polite"></div><script src="/js/main.js" defer></script>
+</body>
+</html>

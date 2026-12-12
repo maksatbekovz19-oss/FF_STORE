@@ -16,7 +16,7 @@
     "seed": "node database/seed.js",
     "create-admin": "node scripts/create-admin.js",
     "reset-admin-password": "node scripts/reset-admin-password.js",
-    "test": "node --test tests/integration/*.test.js tests/unit/*.test.js"
+    "test": "node scripts/guard-test-database.js && node --test --test-concurrency=1 tests/integration/*.test.js tests/unit/*.test.js"
   },
   "repository": {
     "type": "git",

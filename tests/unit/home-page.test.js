@@ -83,12 +83,12 @@ test('home route renders fetched products with prices and cart controls', async 
 });
 
 test('storefront styles include desktop and mobile layouts for categories and products', () => {
-  const marketplaceCss = fs.readFileSync(path.join(__dirname, '../../public/css/marketplace.css'), 'utf8');
+  const storefrontCss = fs.readFileSync(path.join(__dirname, '../../public/css/styles.css'), 'utf8');
   const responsiveCss = fs.readFileSync(path.join(__dirname, '../../public/css/responsive.css'), 'utf8');
   const homeTemplate = fs.readFileSync(path.join(__dirname, '../../src/views/pages/home.ejs'), 'utf8');
 
-  assert.match(marketplaceCss, /\.marketplace-grid\s*\{[^}]*repeat\(4/);
-  assert.match(responsiveCss, /@media\s*\(max-width:\s*980px\)/);
+  assert.match(storefrontCss, /\.marketplace-grid\s*\{[^}]*repeat\(4/);
+  assert.match(responsiveCss, /@media\s*\(max-width:\s*(?:900|980)px\)/);
   assert.match(responsiveCss, /@media\s*\(max-width:\s*620px\)/);
   assert.match(responsiveCss, /\.product-grid\s*\{[^}]*1fr/);
   assert.match(homeTemplate, /class="marketplace-grid"/);

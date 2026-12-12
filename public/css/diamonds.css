@@ -1,58 +1,427 @@
-/* Free Fire Diamonds — black and gold storefront treatment. */
-.diamond-page{max-width:1280px;margin:0 auto;padding:34px 24px 80px}
-.diamond-hero{display:flex;align-items:center;gap:18px;margin:0 0 22px}
-.diamond-game-icon{width:68px;height:68px;flex:0 0 auto;display:grid;place-items:center;border:1px solid var(--gold);border-radius:12px;background:linear-gradient(145deg,#211b10,#111);box-shadow:0 12px 32px rgba(200,164,93,.12);color:var(--gold-light)}
-.diamond-game-icon span{font-size:30px}
-.diamond-hero .eyebrow{margin:0 0 4px;color:var(--gold);font-size:11px;letter-spacing:.2em}
-.diamond-hero h1{margin:0 0 5px;font-size:34px}
-.diamond-rating{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
-.trust-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 22px}
-.trust-item{display:flex;align-items:center;gap:10px;min-height:54px;padding:10px 14px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text)}
-.trust-item b{width:32px;height:32px;flex:0 0 auto;display:grid;place-items:center;border:1px solid rgba(200,164,93,.25);border-radius:50%;background:#211b10;color:var(--gold-light);font-size:13px}
-.diamond-layout{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:20px;align-items:start}
-.diamond-panel{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
-.diamond-panel-head{padding:18px 20px;border-bottom:1px solid var(--line)}
-.diamond-panel-head h2,.order-panel h2{margin:0;font-size:18px}
-.diamond-panel-head p{margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
-.diamond-packages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px}
-.diamond-card{position:relative;display:flex;width:100%;min-width:0;min-height:158px;flex-direction:column;align-items:flex-start;padding:16px;text-align:left;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--text);font:inherit;cursor:pointer;transition:border-color .18s ease,background .18s ease,transform .18s ease}
-.diamond-card:hover:not(:disabled){transform:translateY(-2px);border-color:var(--gold)}
-.diamond-card:focus-visible{outline:3px solid var(--gold-light);outline-offset:3px}
-.diamond-card.selected{border:2px solid var(--gold);background:linear-gradient(145deg,#211b10,#171717);box-shadow:0 8px 24px rgba(200,164,93,.1)}
-.diamond-card.selected:after{content:'✓';position:absolute;top:10px;right:10px;width:23px;height:23px;display:grid;place-items:center;border-radius:50%;background:var(--gold);color:#080808;font-size:12px;font-weight:700}
-.diamond-card:disabled{cursor:not-allowed;opacity:.62}
-.diamond-gem{display:block;width:34px;height:34px;margin:0 0 12px;clip-path:polygon(50% 0,100% 30%,82% 100%,18% 100%,0 30%);background:linear-gradient(135deg,#f1d799,#c8a45d 58%,#735624);filter:drop-shadow(0 5px 10px rgba(200,164,93,.2))}
-.diamond-card .diamond-amount{display:block;margin:0 0 6px;color:var(--muted);font-size:13px}
-.diamond-card .diamond-amount strong{color:var(--gold-light);font-size:23px}
-.diamond-card .diamond-product-name{display:block;margin:0 0 8px;overflow-wrap:anywhere;font-size:15px;font-weight:700}
-.diamond-card .diamond-price{margin-top:auto;color:var(--gold-light);font-size:17px}
-.diamond-card small{display:block;margin-top:7px;color:var(--muted);font-size:12px}
-.diamond-card .diamond-stock{display:block;margin-top:8px;font-size:12px}
-.diamond-stock.available{color:#9ac8a4}
-.diamond-stock.unavailable{color:#e39a91}
-.order-panel{position:sticky;top:90px;height:max-content;padding:20px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
-.order-panel h2{margin-bottom:18px}
-.order-field{display:block;margin-bottom:14px}
-.order-field>span{display:block;margin-bottom:8px;color:var(--muted);font-size:12px}
-.order-field input,.order-field select{width:100%;height:48px;padding:0 12px;border:1px solid var(--line);border-radius:5px;background:#080808;color:var(--text)}
-.order-field input:focus,.order-field select:focus{outline:2px solid var(--gold);outline-offset:1px}
-.field-error{min-height:18px;color:#e39a91;font-size:12px}
-.order-selection{display:flex;min-height:52px;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:#171717}
-.order-selection strong{font-size:14px;overflow-wrap:anywhere}
-.order-selection [data-selected-amount]{color:var(--gold-light);font-size:13px;white-space:nowrap}
-.selected-unit-price{display:block;margin-top:8px;color:var(--gold-light);font-size:13px}
-.quantity-control{display:grid;grid-template-columns:44px minmax(0,1fr) 44px}
-.quantity-control button,.quantity-control input{height:48px;border:1px solid var(--line);background:#171717;color:var(--text)}
-.quantity-control button{cursor:pointer}
-.quantity-control button:hover:not(:disabled){border-color:var(--gold);color:var(--gold-light)}
-.quantity-control input{text-align:center;border-right:0;border-left:0;border-radius:0}
-.quantity-control button:first-child{border-radius:5px 0 0 5px}
-.quantity-control button:last-child{border-radius:0 5px 5px 0}
-.quantity-control button:disabled,.quantity-control input:disabled,.purchase-button:disabled{cursor:not-allowed;opacity:.55}
-.order-total{display:flex;align-items:center;justify-content:space-between;margin:16px 0;padding-top:15px;border-top:1px solid var(--line)}
-.order-total span{color:var(--muted)}
-.order-total strong{color:var(--gold-light);font-size:22px}
-.purchase-button{width:100%;height:52px}
-@media(max-width:980px){.diamond-layout{grid-template-columns:minmax(0,1fr)}.order-panel{position:static}.diamond-packages{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:620px){.diamond-page{padding:20px 12px 48px}.diamond-hero{gap:12px;margin-bottom:16px}.diamond-game-icon{width:58px;height:58px;border-radius:10px}.diamond-game-icon span{font-size:26px}.diamond-hero h1{font-size:27px}.diamond-rating{font-size:12px}.trust-row{grid-template-columns:1fr;gap:8px}.trust-item{min-height:48px}.diamond-layout{display:block}.diamond-panel-head{padding:14px}.diamond-packages{grid-template-columns:1fr;padding:10px}.diamond-card{min-height:140px;padding:14px}.order-panel{margin-top:12px;padding:16px}.order-field input,.order-field select{font-size:16px}.order-total{margin:14px 0}.order-total strong{font-size:21px}}
-@media(max-width:360px){.diamond-page{padding-inline:8px}.diamond-hero{align-items:flex-start}.diamond-hero h1{font-size:24px}.diamond-card{padding:12px}.order-panel{padding:12px}}
+/* Diamonds purchase flow */
+.diamond-page {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 42px 28px 88px
+}
+.diamond-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0 0 22px
+}
+.diamond-game-icon {
+  width: 68px;
+  height: 68px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--gold);
+  background: linear-gradient(145deg,#211b10,#111);
+  box-shadow: 0 12px 32px rgba(200,164,93,.12);
+  color: var(--gold-light)
+}
+.diamond-game-icon span {
+  font-size: 30px
+}
+.diamond-hero .eyebrow {
+  margin: 0 0 4px;
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: .2em
+}
+.diamond-hero h1 {
+  margin: 0 0 5px;
+  font: 600 clamp(32px,4vw,46px)/1 var(--display);
+  letter-spacing: -.04em
+}
+.diamond-rating {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5
+}
+.trust-row {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 10px;
+  margin: 18px 0 22px
+}
+.trust-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text)
+}
+.trust-item b {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(200,164,93,.25);
+  background: #211b10;
+  color: var(--gold-light);
+  font-size: 13px
+}
+.diamond-layout {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 350px;
+  gap: 20px;
+  align-items: start
+}
+.diamond-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface)
+}
+.diamond-panel-head {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line)
+}
+.diamond-panel-head h2,.order-panel h2 {
+  margin: 0;
+  font-size: 18px
+}
+.diamond-panel-head p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5
+}
+.diamond-packages {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 12px;
+  padding: 16px
+}
+.diamond-card {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 158px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: #151410;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color .18s ease,background .18s ease,transform .18s ease
+}
+.diamond-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--gold)
+}
+.diamond-card:focus-visible {
+  outline: 3px solid var(--gold-light);
+  outline-offset: 3px
+}
+.diamond-card.selected {
+  border: 2px solid var(--gold);
+  background: linear-gradient(145deg,#211b10,#171717);
+  box-shadow: 0 8px 24px rgba(200,164,93,.1)
+}
+.diamond-card.selected:after {
+  content: '✓';
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #080808;
+  font-size: 12px;
+  font-weight: 700
+}
+.diamond-card:disabled {
+  cursor: not-allowed;
+  opacity: .62
+}
+.diamond-gem {
+  display: block;
+  width: 34px;
+  height: 34px;
+  margin: 0 0 12px;
+  clip-path: polygon(50% 0,100% 30%,82% 100%,18% 100%,0 30%);
+  background: linear-gradient(135deg,#f1d799,#c8a45d 58%,#735624);
+  filter: drop-shadow(0 5px 10px rgba(200,164,93,.2))
+}
+.diamond-card .diamond-amount {
+  display: block;
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 13px
+}
+.diamond-card .diamond-amount strong {
+  color: var(--gold-light);
+  font-size: 23px
+}
+.diamond-card .diamond-product-name {
+  display: block;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 700
+}
+.diamond-card .diamond-price {
+  margin-top: auto;
+  color: var(--gold-light);
+  font-size: 17px
+}
+.diamond-card small {
+  display: block;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 12px
+}
+.diamond-card .diamond-stock {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px
+}
+.diamond-stock.available {
+  color: #9ac8a4
+}
+.diamond-stock.unavailable {
+  color: #e39a91
+}
+.order-panel {
+  position: sticky;
+  top: 94px;
+  height: max-content;
+  padding: 22px;
+  border: 1px solid var(--line);
+  background: linear-gradient(145deg,#151410,#0e0e0c)
+}
+.order-kicker {
+  margin: 0 0 16px;
+  color: var(--gold);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-transform: uppercase
+}
+.field-hint {
+  display: block;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45
+}
+.order-note {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5
+}
+.diamond-empty {
+  grid-column: 1/-1;
+  min-height: 230px
+}
+.order-panel h2 {
+  margin-bottom: 18px
+}
+.order-field {
+  display: block;
+  margin-bottom: 14px
+}
+.order-field>span {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 12px
+}
+.order-field input,.order-field select {
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #080808;
+  color: var(--text)
+}
+.order-field input:focus,.order-field select:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px
+}
+.field-error {
+  min-height: 18px;
+  color: #e39a91;
+  font-size: 12px
+}
+.order-selection {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #171717
+}
+.order-selection strong {
+  font-size: 14px;
+  overflow-wrap: anywhere
+}
+.order-selection [data-selected-amount] {
+  color: var(--gold-light);
+  font-size: 13px;
+  white-space: nowrap
+}
+.selected-unit-price {
+  display: block;
+  margin-top: 8px;
+  color: var(--gold-light);
+  font-size: 13px
+}
+.quantity-control {
+  display: grid;
+  grid-template-columns: 44px minmax(0,1fr) 44px
+}
+.quantity-control button,.quantity-control input {
+  height: 48px;
+  border: 1px solid var(--line);
+  background: #171717;
+  color: var(--text)
+}
+.quantity-control button {
+  cursor: pointer
+}
+.quantity-control button:hover:not(:disabled) {
+  border-color: var(--gold);
+  color: var(--gold-light)
+}
+.quantity-control input {
+  text-align: center;
+  border-right: 0;
+  border-left: 0;
+  border-radius: 0
+}
+.quantity-control button:first-child {
+  border-radius: 5px 0 0 5px
+}
+.quantity-control button:last-child {
+  border-radius: 0 5px 5px 0
+}
+.quantity-control button:disabled,.quantity-control input:disabled,.purchase-button:disabled {
+  cursor: not-allowed;
+  opacity: .55
+}
+.order-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 0;
+  padding-top: 15px;
+  border-top: 1px solid var(--line)
+}
+.order-total span {
+  color: var(--muted)
+}
+.order-total strong {
+  color: var(--gold-light);
+  font-size: 22px
+}
+.purchase-button {
+  width: 100%;
+  height: 52px
+}
+@media(max-width:980px) {
+  .diamond-layout {
+    grid-template-columns: minmax(0,1fr)
+  }
+  .order-panel {
+    position: static
+  }
+  .diamond-packages {
+    grid-template-columns: repeat(2,minmax(0,1fr))
+  }
+}
+@media(max-width:620px) {
+  .diamond-page {
+    padding: 20px 12px 48px
+  }
+  .diamond-hero {
+    gap: 12px;
+    margin-bottom: 16px
+  }
+  .diamond-game-icon {
+    width: 58px;
+    height: 58px;
+    border-radius: 10px
+  }
+  .diamond-game-icon span {
+    font-size: 26px
+  }
+  .diamond-hero h1 {
+    font-size: 27px
+  }
+  .diamond-rating {
+    font-size: 12px
+  }
+  .trust-row {
+    grid-template-columns: 1fr;
+    gap: 8px
+  }
+  .trust-item {
+    min-height: 48px
+  }
+  .diamond-layout {
+    display: block
+  }
+  .diamond-panel-head {
+    padding: 14px
+  }
+  .diamond-packages {
+    grid-template-columns: 1fr;
+    padding: 10px
+  }
+  .diamond-card {
+    min-height: 140px;
+    padding: 14px
+  }
+  .order-panel {
+    margin-top: 12px;
+    padding: 16px
+  }
+  .order-field input,.order-field select {
+    font-size: 16px
+  }
+  .order-total {
+    margin: 14px 0
+  }
+  .order-total strong {
+    font-size: 21px
+  }
+}
+@media(max-width:360px) {
+  .diamond-page {
+    padding-inline: 8px
+  }
+  .diamond-hero {
+    align-items: flex-start
+  }
+  .diamond-hero h1 {
+    font-size: 24px
+  }
+  .diamond-card {
+    padding: 12px
+  }
+  .order-panel {
+    padding: 12px
+  }
+}

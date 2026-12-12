@@ -1,8 +1,12 @@
 <footer class="site-footer">
   <div class="footer-grid">
-    <div><a class="brand" href="/"><span class="brand-mark">FF</span><span>STORE <b>KG</b></span></a><p><%= t.footerText %></p></div>
-    <div><h3><%= t.menu %></h3><a href="/category/free-fire-diamonds"><%= categoryLabel({ slug: 'free-fire-diamonds', name: 'Алмазы Free Fire' }) %></a><a href="/cart"><%= t.cart %></a><a href="/track"><%= t.track %></a></div>
-    <div><h3><%= t.info %></h3><a href="#faq">FAQ</a><a href="#trust"><%= t.security %></a></div>
+    <div class="footer-brand-column">
+      <a class="brand" href="/" aria-label="FF STORE KG"><span class="brand-mark">FF</span><span>STORE <b>KG</b></span></a>
+      <p><%= t.footerText %></p>
+      <span class="footer-region"><span aria-hidden="true">●</span> Кыргызстан · KGS</span>
+    </div>
+    <div><h2><%= locale === 'kg' ? 'Дүкөн' : locale === 'en' ? 'Store' : 'Магазин' %></h2><a href="/category/free-fire-diamonds"><%= categoryLabel({ slug: 'free-fire-diamonds', name: 'Алмазы Free Fire' }) %></a><a href="/category/membership"><%= locale === 'kg' ? 'Мүчөлүк' : locale === 'en' ? 'Membership' : 'Членство' %></a><a href="/category/accounts"><%= locale === 'kg' ? 'Аккаунттар' : locale === 'en' ? 'Accounts' : 'Аккаунты' %></a><a href="/category/special-offers"><%= locale === 'kg' ? 'Атайын сунуштар' : locale === 'en' ? 'Offers' : 'Предложения' %></a></div>
+    <div><h2><%= locale === 'kg' ? 'Заказдар' : locale === 'en' ? 'Orders' : 'Заказы' %></h2><a href="/cart"><%= t.cart %></a><a href="/track"><%= t.track %></a><a href="/#faq">FAQ</a><a href="/#trust"><%= t.security %></a></div>
   </div>
-  <div class="footer-bottom"><span>© <%= new Date().getFullYear() %> FF STORE KG</span><span>Кыргызстан</span></div>
+  <div class="footer-bottom"><span>© <%= new Date().getFullYear() %> FF STORE KG</span><span><%= locale === 'kg' ? 'Бишкектен оюнчулар үчүн' : locale === 'en' ? 'Made for players in Kyrgyzstan' : 'Для игроков Кыргызстана' %></span></div>
 </footer>

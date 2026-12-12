@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Алмазы Free Fire и премиальные игровые услуги">
+  <meta name="description" content="<%= locale === 'kg' ? 'FF STORE KG — Free Fire алмаздары жана оюн товарлары. Товарды тандап, заказды оңой бериңиз.' : locale === 'en' ? 'FF STORE KG — Free Fire diamonds and gaming essentials. Clear prices and easy order tracking.' : 'FF STORE KG — алмазы Free Fire и игровые товары. Понятные цены и отслеживание заказа.' %>">
+  <meta name="theme-color" content="#090909">
   <title><%= title %></title>
   <link rel="stylesheet" href="/css/styles.css">
   <link rel="stylesheet" href="/css/marketplace.css">
@@ -13,16 +14,23 @@
 <%- include('../partials/header') %>
 <main>
   <section class="hero">
-    <div class="hero-media" role="img" aria-label="Премиальный игровой визуал"></div>
+    <div class="hero-media" aria-hidden="true"></div>
     <div class="hero-content">
-      <p class="eyebrow">PREMIUM GAMING STORE</p>
-      <h1><%= locale === 'kg' ? 'Оюндун жаңы' : locale === 'en' ? 'Take your game to the' : 'Новый уровень вашей' %>
-        <em><%= locale === 'kg' ? 'деңгээлге' : locale === 'en' ? 'next level' : 'игры' %></em>
+      <p class="eyebrow">FF STORE KG · PREMIUM GAMING STORE</p>
+      <h1><%= locale === 'kg' ? 'Оюнуңду' : locale === 'en' ? 'Own the' : 'Играй на' %>
+        <em><%= locale === 'kg' ? 'бийиктет' : locale === 'en' ? 'next level' : 'новом уровне' %></em>
       </h1>
-      <p><%= locale === 'kg' ? 'Ишенимдүү товарлар, тез иштетүү жана профессионалдуу колдоо.' : locale === 'en' ? 'Trusted products, fast processing and professional support.' : 'Надёжные товары, быстрая обработка и профессиональная поддержка.' %></p>
+      <p><%= locale === 'kg' ? 'Free Fire алмаздары жана оюн товарлары. Пакетти тандаңыз, Player ID киргизиңиз — калганын биз бүтүрөбүз.' : locale === 'en' ? 'Free Fire diamonds and gaming essentials. Choose a pack, enter your Player ID, and we’ll take it from there.' : 'Алмазы Free Fire и игровые товары. Выберите пакет, укажите Player ID — остальное мы сделаем.' %></p>
       <a class="button button-primary" href="/category/free-fire-diamonds">
-        <%= locale === 'kg' ? 'Товарларды көрүү' : locale === 'en' ? 'Browse products' : 'Посмотреть товары' %>
+        <%= locale === 'kg' ? 'Алмаздарды тандоо' : locale === 'en' ? 'Explore diamonds' : 'Выбрать алмазы' %><span aria-hidden="true">↗</span>
       </a>
+      <div class="hero-assurance" aria-label="<%= locale === 'kg' ? 'Заказ маалыматы' : locale === 'en' ? 'Order information' : 'Информация о заказе' %>">
+        <span><b>01</b><%= locale === 'kg' ? 'Товарды танда' : locale === 'en' ? 'Choose a product' : 'Выберите товар' %></span>
+        <i aria-hidden="true"></i>
+        <span><b>02</b><%= locale === 'kg' ? 'ID киргиз' : locale === 'en' ? 'Enter your ID' : 'Укажите ID' %></span>
+        <i aria-hidden="true"></i>
+        <span><b>03</b><%= locale === 'kg' ? 'Заказды ырастa' : locale === 'en' ? 'Confirm order' : 'Подтвердите заказ' %></span>
+      </div>
     </div>
   </section>
 
@@ -57,7 +65,7 @@
           <% } %>
           <span class="card-index">0<%= index + 1 %></span>
           <h3><%= categoryLabel(category) %></h3>
-          <p><%= locale === 'kg' ? 'Бул бөлүмдү ачуу' : locale === 'en' ? 'Open this marketplace section' : 'Перейти в этот раздел' %></p>
+          <p><%= category.slug === 'free-fire-diamonds' ? (locale === 'kg' ? 'Пакетти тандап, тез заказ бериңиз' : locale === 'en' ? 'Choose a pack and order in moments' : 'Выберите пакет и оформите заказ') : (locale === 'kg' ? 'Бөлүмдү көрүү' : locale === 'en' ? 'Explore this section' : 'Открыть раздел') %></p>
           <b class="card-link"><%= t.see %> →</b>
         </a>
       <% }); %>
@@ -76,7 +84,7 @@
       <% if (products.length) { %>
         <% products.forEach(function(product) { %>
           <article class="product-card">
-            <a class="product-image" href="/product/<%= product.slug %>"><span><%= product.category_name || 'FF STORE KG' %></span></a>
+            <a class="product-image" href="/product/<%= product.slug %>"><% if (product.image_url) { %><img src="<%= product.image_url %>" alt="<%= product.name %>" loading="lazy"><% } %><span><%= product.category_name || 'FF STORE KG' %></span></a>
             <div class="product-body">
               <p><%= product.category_name || 'FF STORE KG' %></p>
               <h3><a href="/product/<%= product.slug %>"><%= product.name %></a></h3>
@@ -96,7 +104,7 @@
     </div>
   </section>
 
-  <section class="benefits" id="support">
+  <section class="benefits" id="support" aria-label="<%= locale === 'kg' ? 'Биздин артыкчылыктар' : locale === 'en' ? 'Why shop with us' : 'Наши преимущества' %>">
     <div><span>01</span><h3><%= t.safePurchase %></h3><p><%= locale === 'kg' ? 'Корголгон заказ процесси.' : locale === 'en' ? 'A secure checkout process.' : 'Защищённый процесс оформления.' %></p></div>
     <div><span>02</span><h3><%= t.fastProcessing %></h3><p><%= locale === 'kg' ? 'Заказдарды тез иштетебиз.' : locale === 'en' ? 'We process orders promptly.' : 'Мы оперативно обрабатываем заказы.' %></p></div>
     <div><span>03</span><h3><%= t.support %></h3><p><%= locale === 'kg' ? 'Байланышта турабыз.' : locale === 'en' ? 'We are always available.' : 'Мы всегда остаёмся на связи.' %></p></div>

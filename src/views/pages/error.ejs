@@ -1,1 +1,9 @@
-<!DOCTYPE html><html lang="<%= typeof locale === 'string' ? locale : 'ru' %>"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><title><%= title %></title><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/responsive.css"></head><body><%- include('../partials/header') %><main class="error-page"><span><%= status %></span><h1><%= title %></h1><p><%= message %></p><a class="button button-primary" href="/"><%= locale === 'kg' ? 'Башкы бетке кайтуу' : locale === 'en' ? 'Back to home' : 'Вернуться на главную' %></a></main><%- include('../partials/footer') %></body></html>
+<!DOCTYPE html>
+<html lang="<%= typeof locale === 'string' ? locale : 'ru' %>">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#090909"><title><%= title %></title><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/responsive.css"></head>
+<body>
+<%- include('../partials/header') %>
+<main class="error-page" aria-labelledby="errorTitle"><span aria-hidden="true"><%= status %></span><p class="eyebrow">FF STORE KG</p><h1 id="errorTitle"><%= title %></h1><p><%= message %></p><a class="button button-primary" href="/"><%= locale === 'kg' ? 'Башкы бетке кайтуу' : locale === 'en' ? 'Back to home' : 'Вернуться на главную' %><span aria-hidden="true">↗</span></a></main>
+<%- include('../partials/footer') %>
+</body>
+</html>

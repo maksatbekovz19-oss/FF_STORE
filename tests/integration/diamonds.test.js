@@ -1,4 +1,5 @@
 const test = require('node:test');
+require('./requireTestDatabase');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcrypt');
 const fs = require('node:fs');
