@@ -15,22 +15,30 @@ test('diamonds catalog displays amount, price, and selection state; admin requir
   assert.ok(diamondCategory);
   assert.ok(membershipCategory);
 
-  const catalog = await request(app).get('/category/free-fire-diamonds?lang=en');
-  assert.equal(catalog.status, 200);
-  assert.match(catalog.text, /data-diamond-amount="100"/);
-  assert.match(catalog.text, /aria-pressed="true"/);
-  assert.match(catalog.text, /165/);
-  assert.match(catalog.text, /In stock:/);
-  assert.match(catalog.text, /\/css\/diamonds\.css/);
-  assert.match(catalog.text, /\/js\/diamond-catalog\.js/);
-
   const token = `diamond-admin-${Date.now()}-${Math.random().toString(16).slice(2)}`;
   const email = `${token}@example.test`;
   const password = 'local-test-password-123';
   const productNames = [`${token} Diamond`, `${token} Membership`];
+  const catalogProductName = `${token} catalog 100 Diamond`;
+  const catalogProductSlug = `${token}-catalog-100-diamond`;
   let adminId;
 
   try {
+    await pool.query(
+      `INSERT INTO products(category_id,name,slug,description,price,status,stock,diamond_amount)
+       VALUES($1,$2,$3,'100 diamond integration fixture',165,'active',4,100)`,
+      [diamondCategory.id, catalogProductName, catalogProductSlug]
+    );
+
+    const catalog = await request(app).get('/category/free-fire-diamonds?lang=en');
+    assert.equal(catalog.status, 200);
+    assert.match(catalog.text, /data-diamond-amount="100"/);
+    assert.match(catalog.text, /aria-pressed="true"/);
+    assert.match(catalog.text, /165/);
+    assert.match(catalog.text, /In stock:/);
+    assert.match(catalog.text, /\/css\/diamonds\.css/);
+    assert.match(catalog.text, /\/js\/diamond-catalog\.js/);
+
     const passwordHash = await bcrypt.hash(password, 4);
     const adminResult = await pool.query(
       'INSERT INTO admins(name,email,password_hash) VALUES($1,$2,$3) RETURNING id',
@@ -40,15 +48,17 @@ test('diamonds catalog displays amount, price, and selection state; admin requir
 
     const agent = request.agent(app);
     const loginPage = await agent.get('/admin/login');
-    const csrf = loginPage.text.match(/name="_csrf" value="([^"]+)"/)?.[1];
-    assert.ok(csrf);
-    const login = await agent.post('/admin/login').type('form').send({ email, password, _csrf: csrf });
+    const loginCsrf = loginPage.text.match(/name="_csrf" value="([^"]+)"/)?.[1];
+    assert.ok(loginCsrf);
+    const login = await agent.post('/admin/login').type('form').send({ email, password, _csrf: loginCsrf });
     assert.equal(login.status, 302);
 
     const dashboard = await agent.get('/admin/dashboard');
     assert.equal(dashboard.status, 200);
     assert.match(dashboard.text, /data-diamond-amount-field/);
     assert.match(dashboard.text, /name="diamondAmount"/);
+    const csrf = dashboard.text.match(/name="_csrf" value="([^"]+)"/)?.[1];
+    assert.ok(csrf);
 
     const diamondBase = {
       name: productNames[0], price: '165.50', stock: '4', categoryId: diamondCategory.id
@@ -83,6 +93,7 @@ test('diamonds catalog displays amount, price, and selection state; admin requir
     assert.equal(otherProduct.rows[0].diamond_amount, null);
   } finally {
     await pool.query('DELETE FROM products WHERE name=ANY($1::text[])', [productNames]);
+    await pool.query('DELETE FROM products WHERE slug=$1', [catalogProductSlug]);
     if (adminId) await pool.query('DELETE FROM admins WHERE id=$1', [adminId]);
   }
 });
@@ -193,9 +204,12 @@ test('unconfigured Diamonds cannot enter cart or checkout while configured and o
     assert.equal((await pool.query('SELECT COUNT(*)::int AS count FROM orders WHERE customer_email=$1', [`${token}@example.test`])).rows[0].count, 0);
 
     await pool.query('UPDATE products SET diamond_amount=310 WHERE id=$1', [configuredDiamond.id]);
+    const checkoutPage = await agent.get('/checkout');
+    const idempotencyKey = checkoutPage.text.match(/name="idempotencyKey" value="([0-9a-f-]{36})"/i)?.[1];
+    assert.ok(idempotencyKey);
     const validDiamondCheckout = await agent.post('/api/checkout')
       .set('X-CSRF-Token', csrf)
-      .send({ name: 'Test Customer', email: `${token}@example.test`, phone: '+996700000000', playerId: '123456789' });
+      .send({ name: 'Test Customer', email: `${token}@example.test`, phone: '+996700000000', playerId: '123456789', idempotencyKey });
     assert.equal(validDiamondCheckout.status, 201);
     createdOrderNumbers.push(validDiamondCheckout.body.orderNumber);
     assert.equal(validDiamondCheckout.body.total, 125);
@@ -206,9 +220,12 @@ test('unconfigured Diamonds cannot enter cart or checkout while configured and o
       .set('X-CSRF-Token', otherCsrf)
       .send({ productId: membershipProduct.id, quantity: 1 });
     assert.equal(addOther.status, 200);
+    const otherCheckoutPage = await otherAgent.get('/checkout');
+    const otherIdempotencyKey = otherCheckoutPage.text.match(/name="idempotencyKey" value="([0-9a-f-]{36})"/i)?.[1];
+    assert.ok(otherIdempotencyKey);
     const otherCheckout = await otherAgent.post('/api/checkout')
       .set('X-CSRF-Token', otherCsrf)
-      .send({ name: 'Test Customer', email: `${token}-other@example.test`, phone: '+996700000000', playerId: '123456789' });
+      .send({ name: 'Test Customer', email: `${token}-other@example.test`, phone: '+996700000000', playerId: '123456789', idempotencyKey: otherIdempotencyKey });
     assert.equal(otherCheckout.status, 201);
     createdOrderNumbers.push(otherCheckout.body.orderNumber);
   } finally {

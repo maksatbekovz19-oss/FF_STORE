@@ -7,6 +7,7 @@
   <div class="page-hero"><p class="eyebrow"><%= locale === 'kg' ? 'Акыркы кадам' : locale === 'en' ? 'Almost there' : 'Последний шаг' %></p><h1><%= t.checkout %></h1><p><%= locale === 'kg' ? 'Байланыш маалыматыңызды калтырыңыз — заказдын ырастоосун аласыз.' : locale === 'en' ? 'Add your contact details to receive your order confirmation.' : 'Оставьте контакты, чтобы получить подтверждение заказа.' %></p></div>
   <div class="checkout-layout">
     <form class="checkout-form" data-checkout-form>
+      <input type="hidden" name="idempotencyKey" value="<%= checkoutIdempotencyKey %>">
       <p class="form-heading"><%= locale === 'kg' ? 'Байланыш маалыматы' : locale === 'en' ? 'Contact details' : 'Контактные данные' %></p>
       <label for="checkoutPlayerId"><%= locale === 'kg' ? 'Free Fire Player ID' : 'Free Fire Player ID' %><input id="checkoutPlayerId" name="playerId" value="<%= typeof playerId !== 'undefined' ? playerId : '' %>" inputmode="numeric" autocomplete="off" required pattern="[0-9]{5,12}" minlength="5" maxlength="12" aria-describedby="checkoutPlayerHint"></label>
       <small class="field-hint" id="checkoutPlayerHint"><%= locale === 'kg' ? 'Оюндагы профилиңизден ID көчүрүп алыңыз.' : locale === 'en' ? 'Copy the ID from your in-game profile.' : 'Скопируйте ID из игрового профиля.' %></small>

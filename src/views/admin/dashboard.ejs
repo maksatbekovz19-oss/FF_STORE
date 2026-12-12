@@ -39,6 +39,35 @@
     <div class="admin-stat"><span>Жалпы сатуу</span><strong><%= Number(stats.paid_total).toLocaleString('ru-RU') %></strong></div>
   </div>
 
+  <h2><%= locale === 'kg' ? 'Категориялар' : locale === 'en' ? 'Categories' : 'Категории' %></h2>
+  <form class="admin-product-form" method="post" action="/admin/categories">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input name="name" placeholder="<%= locale === 'kg' ? 'Категориянын аты' : locale === 'en' ? 'Category name' : 'Название категории' %>" required minlength="2" maxlength="120">
+    <input name="slug" placeholder="free-fire-membership" pattern="[a-z0-9]+(-[a-z0-9]+)*" required maxlength="140" aria-label="Slug">
+    <input name="description" placeholder="<%= locale === 'kg' ? 'Сүрөттөмө' : locale === 'en' ? 'Description' : 'Описание' %>" maxlength="1000">
+    <input name="sortOrder" type="number" min="0" max="32767" value="9" aria-label="Sort order" required>
+    <button class="button button-primary" type="submit"><%= locale === 'kg' ? 'Категория кошуу' : locale === 'en' ? 'Add category' : 'Добавить категорию' %></button>
+  </form>
+  <div class="admin-category-list">
+    <% categories.forEach(function(category) { %>
+      <article class="admin-product-row admin-category-row">
+        <form method="post" action="/admin/categories/<%= category.id %>">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label><%= locale === 'kg' ? 'Аты' : locale === 'en' ? 'Name' : 'Название' %><input name="name" value="<%= category.name %>" required minlength="2" maxlength="120"></label>
+          <label>Slug<input value="<%= category.slug %>" disabled></label>
+          <label><%= locale === 'kg' ? 'Сүрөттөмө' : locale === 'en' ? 'Description' : 'Описание' %><input name="description" value="<%= category.description || '' %>" maxlength="1000"></label>
+          <label><%= locale === 'kg' ? 'Тартиби' : locale === 'en' ? 'Order' : 'Порядок' %><input name="sortOrder" type="number" min="0" max="32767" value="<%= category.sort_order %>" required></label>
+          <label><%= locale === 'kg' ? 'Көрүнүшү' : locale === 'en' ? 'Visibility' : 'Видимость' %><select name="isActive"><option value="true" <%= category.is_active ? 'selected' : '' %>><%= locale === 'kg' ? 'Активдүү' : locale === 'en' ? 'Active' : 'Активна' %></option><option value="false" <%= !category.is_active ? 'selected' : '' %>><%= locale === 'kg' ? 'Жашырылган' : locale === 'en' ? 'Hidden' : 'Скрыта' %></option></select></label>
+          <button class="button button-primary" type="submit"><%= locale === 'kg' ? 'Сактоо' : locale === 'en' ? 'Save' : 'Сохранить' %></button>
+        </form>
+        <form method="post" action="/admin/categories/<%= category.id %>/delete" class="category-delete-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="button product-delete" type="submit"><%= locale === 'kg' ? 'Өчүрүү' : locale === 'en' ? 'Delete' : 'Удалить' %></button>
+        </form>
+      </article>
+    <% }); %>
+  </div>
+
   <h2><%= locale === 'kg' ? 'Жаңы товар' : locale === 'en' ? 'New product' : 'Новый товар' %></h2>
   <form class="admin-product-form" method="post" action="/admin/products">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -49,13 +78,14 @@
       <span><%= locale === 'kg' ? 'Алмаз саны' : locale === 'en' ? 'Diamond amount' : 'Количество алмазов' %></span>
       <input name="diamondAmount" data-diamond-amount-input type="number" min="1" max="2147483647" step="1" inputmode="numeric">
     </label>
-    <% if (!categories.length) { %><p>Категориялар табылган жок. Категорияларды миграция/seed аркылуу түзүңүз.</p><% } %>
+    <% if (!categories.some(function(category) { return category.is_active; })) { %><p>Категориялар табылган жок. Адегенде категория кошуңуз.</p><% } %>
     <select name="categoryId" data-category-select required>
       <option value=""><%= locale === 'kg' ? 'Категорияны тандаңыз' : locale === 'en' ? 'Choose category' : 'Выберите категорию' %></option>
-      <% categories.forEach(function(category) { %>
+      <% categories.filter(function(category) { return category.is_active; }).forEach(function(category) { %>
         <option value="<%= category.id %>" data-category-slug="<%= category.slug %>"><%= category.slug === 'free-fire-diamonds' ? 'Алмаздар' : category.slug === 'membership' ? 'Мүчөлүк' : category.slug === 'accounts' ? 'Аккаунттар' : category.slug === 'special-offers' ? 'Акциялар' : category.name %></option>
       <% }); %>
     </select>
+    <select name="status" aria-label="<%= locale === 'kg' ? 'Товар статусу' : locale === 'en' ? 'Product status' : 'Статус товара' %>"><option value="active"><%= locale === 'kg' ? 'Активдүү' : locale === 'en' ? 'Active' : 'Активен' %></option><option value="draft"><%= locale === 'kg' ? 'Черновик' : locale === 'en' ? 'Draft' : 'Черновик' %></option><option value="inactive"><%= locale === 'kg' ? 'Жигерсиз' : locale === 'en' ? 'Inactive' : 'Неактивен' %></option><option value="out_of_stock"><%= locale === 'kg' ? 'Түгөнгөн' : locale === 'en' ? 'Out of stock' : 'Нет в наличии' %></option></select>
     <button class="button button-primary" type="submit"><%= locale === 'kg' ? 'Кошуу' : locale === 'en' ? 'Add product' : 'Добавить' %></button>
   </form>
 
@@ -74,7 +104,7 @@
           </label>
           <label><%= locale === 'kg' ? 'Категория' : locale === 'en' ? 'Category' : 'Категория' %>
             <select name="categoryId" data-category-select required>
-              <% categories.forEach(function(category) { %>
+              <% categories.filter(function(category) { return category.is_active || category.id === product.category_id; }).forEach(function(category) { %>
                 <option value="<%= category.id %>" data-category-slug="<%= category.slug %>" <%= product.category_id === category.id ? 'selected' : '' %>><%= category.slug === 'free-fire-diamonds' ? 'Алмаздар' : category.slug === 'membership' ? 'Мүчөлүк' : category.slug === 'accounts' ? 'Аккаунттар' : category.slug === 'special-offers' ? 'Акциялар' : category.name %></option>
               <% }); %>
             </select>
@@ -83,6 +113,7 @@
             <select name="status">
               <option value="active" <%= product.status === 'active' ? 'selected' : '' %>><%= locale === 'kg' ? 'Активдүү' : locale === 'en' ? 'Active' : 'Активен' %></option>
               <option value="draft" <%= product.status === 'draft' ? 'selected' : '' %>><%= locale === 'kg' ? 'Черновик' : locale === 'en' ? 'Draft' : 'Черновик' %></option>
+              <option value="inactive" <%= product.status === 'inactive' ? 'selected' : '' %>><%= locale === 'kg' ? 'Жигерсиз' : locale === 'en' ? 'Inactive' : 'Неактивен' %></option>
               <option value="out_of_stock" <%= product.status === 'out_of_stock' ? 'selected' : '' %>><%= locale === 'kg' ? 'Түгөнгөн' : locale === 'en' ? 'Out of stock' : 'Нет в наличии' %></option>
             </select>
           </label>
@@ -98,11 +129,12 @@
 
   <h2><%= locale === 'kg' ? 'Заказдар' : locale === 'en' ? 'Orders' : 'Заказы' %></h2>
   <table class="admin-table">
-    <thead><tr><th><%= locale === 'kg' ? 'Номер' : locale === 'en' ? 'Number' : 'Номер' %></th><th><%= locale === 'kg' ? 'Кардар' : locale === 'en' ? 'Customer' : 'Клиент' %></th><th><%= locale === 'kg' ? 'Телефон' : locale === 'en' ? 'Phone' : 'Телефон' %></th><th>Email</th><th><%= locale === 'kg' ? 'Товар / пакет' : locale === 'en' ? 'Product / package' : 'Товар / набор' %></th><th>Player ID</th><th><%= locale === 'kg' ? 'Сумма' : locale === 'en' ? 'Total' : 'Сумма' %></th><th><%= locale === 'kg' ? 'Статус' : locale === 'en' ? 'Status' : 'Статус' %></th></tr></thead>
+    <thead><tr><th><%= locale === 'kg' ? 'Номер' : locale === 'en' ? 'Number' : 'Номер' %></th><th><%= locale === 'kg' ? 'Кардар' : locale === 'en' ? 'Customer' : 'Клиент' %></th><th><%= locale === 'kg' ? 'Телефон' : locale === 'en' ? 'Phone' : 'Телефон' %></th><th>Email</th><th><%= locale === 'kg' ? 'Товар / пакет' : locale === 'en' ? 'Product / package' : 'Товар / набор' %></th><th>Player ID</th><th><%= locale === 'kg' ? 'Сумма' : locale === 'en' ? 'Total' : 'Сумма' %></th><th><%= locale === 'kg' ? 'Статус' : locale === 'en' ? 'Status' : 'Статус' %></th><th><%= locale === 'kg' ? 'Статус тарыхы' : locale === 'en' ? 'Status history' : 'История статуса' %></th></tr></thead>
     <tbody>
       <% orders.forEach(function(order) { %>
         <tr><td><%= order.order_number %></td><td><%= order.customer_name %></td><td><%= order.customer_phone || '—' %></td><td><%= order.customer_email || '—' %></td><td><% (order.items || []).forEach(function(item) { %><div><%= item.product_name %> × <%= item.quantity %></div><% }); %></td><td><%= order.player_id || '—' %></td><td><%= Number(order.total).toLocaleString('ru-RU') %></td>
           <td><form method="post" action="/admin/orders/<%= order.id %>/status" data-order-status-form><input type="hidden" name="_csrf" value="<%= csrfToken %>"><select name="status"><% ['pending','paid','processing','completed','cancelled','failed'].forEach(function(status) { %><option value="<%= status %>" <%= order.status === status ? 'selected' : '' %>><%= status === 'pending' ? 'Күтүүдө' : status === 'paid' ? 'Төлөндү' : status === 'processing' ? 'Аткарылууда' : status === 'completed' ? 'Аткарылды' : status === 'cancelled' ? 'Жокко чыгарылды' : 'Ката' %></option><% }); %></select></form></td>
+          <td><details><summary><%= locale === 'kg' ? 'Көрүү' : locale === 'en' ? 'View' : 'Показать' %></summary><ol><% order.status_history.forEach(function(event) { %><li><%= event.from_status || '—' %> → <%= event.to_status %> · <%= event.actor_type %> · <%= new Date(event.changed_at).toLocaleString(locale === 'en' ? 'en-US' : 'ru-RU') %></li><% }); %></ol></details></td>
         </tr>
       <% }); %>
     </tbody>

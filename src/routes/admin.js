@@ -1,12 +1,17 @@
 const express = require('express');
+const crypto = require('node:crypto');
 const bcrypt = require('bcrypt');
 const rateLimit = require('express-rate-limit');
-const { body, validationResult } = require('express-validator');
+const { body, param, validationResult } = require('express-validator');
 const pool = require('../config/database');
 const requireAdmin = require('../middleware/adminAuth');
 const { resolveDiamondAmount, diamondAmountErrorText } = require('../services/productValidation');
 const { ORDER_STATUSES, isOrderStatus, canTransitionOrderStatus, shouldRestoreInventory } = require('../services/orderStatus');
+const { PgYupayRepository } = require('../services/yupayRepository');
+const { YupayClient } = require('../services/yupayClient');
+const { createCatalogReport } = require('../../scripts/yupay-catalog');
 const router = express.Router();
+const yupayRepository = new PgYupayRepository(pool);
 
 function validateCsrf(req, res, next) {
   const supplied = req.get('x-csrf-token') || req.body._csrf;
@@ -23,9 +28,12 @@ router.post('/login', rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHe
       const email = String(req.body.email).trim().toLowerCase();
       const { rows } = await pool.query('SELECT * FROM admins WHERE lower(trim(email)) = $1', [email]);
       if (!rows.length || !(await bcrypt.compare(req.body.password, rows[0].password_hash))) return res.status(401).render('admin/login', { title: 'Админ кирүү', error: 'Не удалось войти.' });
+      await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve()));
       req.session.admin = { id: rows[0].id, name: rows[0].name, email: rows[0].email };
+      req.session.csrfToken = crypto.randomBytes(32).toString('hex');
+      await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve()));
       res.redirect('/admin/dashboard');
-    } catch (error) { res.status(503).render('admin/login', { title: 'Админ кирүү', error: 'База данных недоступна.' }); }
+    } catch (_) { res.status(503).render('admin/login', { title: 'Админ кирүү', error: 'База данных недоступна.' }); }
   });
 
 router.post('/logout', validateCsrf, (req, res) => { req.session.admin = null; res.redirect('/admin/login'); });
@@ -50,11 +58,102 @@ router.get('/dashboard', async (req, res) => {
           FILTER (WHERE oi.id IS NOT NULL), '[]') AS items
         FROM orders o LEFT JOIN order_items oi ON oi.order_id=o.id
         GROUP BY o.id ORDER BY o.created_at DESC LIMIT 20`),
-      pool.query('SELECT id, category_id, name, slug, price, status, stock, diamond_amount FROM products ORDER BY created_at DESC LIMIT 20'),
-      pool.query("SELECT id,name,slug FROM categories WHERE is_active=TRUE AND slug IN ('free-fire-diamonds','membership','accounts','special-offers') ORDER BY sort_order,name")
+      pool.query(`SELECT id, category_id, name, slug, price, status, stock, diamond_amount
+        FROM products ORDER BY created_at DESC LIMIT 20`),
+      pool.query('SELECT id,name,slug,description,sort_order,is_active FROM categories ORDER BY sort_order,name')
     ]);
-    res.render('admin/dashboard', { title: 'Админ Dashboard', stats: stats.rows[0], orders: orders.rows, products: products.rows, categories: categories.rows });
+    const orderHistory = await pool.query(`SELECT order_id,
+      json_agg(json_build_object('from_status',from_status,'to_status',to_status,'actor_type',actor_type,'changed_at',changed_at)
+        ORDER BY changed_at DESC) AS history
+      FROM order_status_history WHERE order_id=ANY($1::uuid[]) GROUP BY order_id`, [orders.rows.map((order) => order.id)]);
+    const historyByOrder = new Map(orderHistory.rows.map((row) => [row.order_id, row.history]));
+    const orderRows = orders.rows.map((order) => ({ ...order, status_history: historyByOrder.get(order.id) || [] }));
+    res.render('admin/dashboard', { title: 'Админ Dashboard', stats: stats.rows[0], orders: orderRows, products: products.rows, categories: categories.rows });
   } catch (error) { res.status(503).render('pages/error', { title: 'База данных недоступна', status: 503, message: 'Проверьте конфигурацию подключения PostgreSQL.' }); }
+});
+
+// Read-only supplier preview for authenticated admins. This is useful on
+// Render Free, where one-off shell commands are unavailable.
+function validateCatalogCsrf(req, res, next) {
+  const supplied = req.get('x-csrf-token');
+  if (!supplied || supplied !== req.session.csrfToken) {
+    return res.status(403).json({ error: 'CSRF текшерүүсү өтпөдү.' });
+  }
+  return next();
+}
+
+router.get('/yupay/catalog', validateCatalogCsrf, rateLimit({ windowMs: 15 * 60 * 1000, limit: 3, standardHeaders: 'draft-7', legacyHeaders: false }), async (_req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  try {
+    const report = await createCatalogReport({ client: new YupayClient(), db: pool });
+    return res.json(report);
+  } catch (_) {
+    return res.status(503).json({ error: 'YuPay каталогу жеткиликсиз. Сервер конфигурациясын же outbound IP уруксатын текшериңиз.' });
+  }
+});
+
+router.post('/categories', validateCsrf, [
+  body('name').trim().isLength({ min: 2, max: 120 }),
+  body('slug').trim().matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).isLength({ max: 140 }),
+  body('description').optional({ checkFalsy: true }).trim().isLength({ max: 1000 }),
+  body('sortOrder').isInt({ min: 0, max: 32767 })
+], async (req, res) => {
+  if (!validationResult(req).isEmpty()) return res.status(400).json({ error: 'Категориянын маалыматтары туура эмес.' });
+  try {
+    await pool.query(`INSERT INTO categories(name,slug,description,sort_order,is_active)
+      VALUES($1,$2,$3,$4,TRUE)`, [req.body.name, req.body.slug, req.body.description || '', Number(req.body.sortOrder)]);
+    return res.redirect('/admin/dashboard');
+  } catch (error) {
+    if (error.code === '23505') return res.status(409).json({ error: 'Мындай аталыш же slug менен категория мурунтан бар.' });
+    return res.status(500).json({ error: 'Категория түзүлгөн жок.' });
+  }
+});
+
+router.post('/categories/:id', validateCsrf, [
+  param('id').isUUID(),
+  body('name').trim().isLength({ min: 2, max: 120 }),
+  body('description').optional({ checkFalsy: true }).trim().isLength({ max: 1000 }),
+  body('sortOrder').isInt({ min: 0, max: 32767 }),
+  body('isActive').isBoolean()
+], async (req, res) => {
+  if (!validationResult(req).isEmpty()) return res.status(400).json({ error: 'Категориянын маалыматтары туура эмес.' });
+  try {
+    const result = await pool.query(`UPDATE categories SET name=$1,description=$2,sort_order=$3,is_active=$4,updated_at=NOW()
+      WHERE id=$5`, [req.body.name, req.body.description || '', Number(req.body.sortOrder), req.body.isActive === 'true', req.params.id]);
+    if (!result.rowCount) return res.status(404).json({ error: 'Категория табылган жок.' });
+    return res.redirect('/admin/dashboard');
+  } catch (error) {
+    if (error.code === '23505') return res.status(409).json({ error: 'Мындай аталыштагы категория мурунтан бар.' });
+    return res.status(500).json({ error: 'Категория жаңыртылган жок.' });
+  }
+});
+
+router.post('/categories/:id/delete', validateCsrf, param('id').isUUID(), async (req, res) => {
+  if (!validationResult(req).isEmpty()) return res.status(400).json({ error: 'Категориянын идентификатору туура эмес.' });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const category = await client.query('SELECT id,slug FROM categories WHERE id=$1 FOR UPDATE', [req.params.id]);
+    if (!category.rows[0]) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Категория табылган жок.' });
+    }
+    if (category.rows[0].slug === 'free-fire-diamonds') {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Негизги Free Fire Diamonds категориясын өчүрүүгө болбойт.' });
+    }
+    const products = await client.query('SELECT 1 FROM products WHERE category_id=$1 LIMIT 1', [req.params.id]);
+    if (products.rows.length) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Бул категорияда товарлар бар. Аны өчүрбөй, көрүнбөс кылыңыз.' });
+    }
+    await client.query('DELETE FROM categories WHERE id=$1', [req.params.id]);
+    await client.query('COMMIT');
+    return res.redirect('/admin/dashboard');
+  } catch (_) {
+    try { await client.query('ROLLBACK'); } catch (_) {}
+    return res.status(500).json({ error: 'Категория өчүрүлгөн жок.' });
+  } finally { client.release(); }
 });
 
 router.post('/orders/:id/status', validateCsrf,
@@ -92,12 +191,17 @@ router.post('/orders/:id/status', validateCsrf,
 
       if (currentStatus !== nextStatus) {
         await client.query('UPDATE orders SET status=$1, updated_at=NOW() WHERE id=$2', [nextStatus, req.params.id]);
+        await client.query(`INSERT INTO order_status_history(order_id,from_status,to_status,actor_type,actor_admin_id)
+          VALUES ($1,$2,$3,'admin',$4)`, [req.params.id, currentStatus, nextStatus, req.session.admin.id]);
+        if (nextStatus === 'paid' && process.env.YUPAY_FULFILLMENT_ENABLED === 'true') {
+          await yupayRepository.enqueuePaidOrderItems(client, req.params.id);
+        }
       }
       await client.query('COMMIT');
       transactionStarted = false;
       res.redirect('/admin/dashboard');
     } catch (error) {
-      console.error('Order status update failed', error);
+      console.error('Order status update failed');
       if (transactionStarted) {
         try { await client.query('ROLLBACK'); } catch (_) {}
       }
@@ -106,10 +210,11 @@ router.post('/orders/:id/status', validateCsrf,
   });
 
 router.post('/products/:id', validateCsrf,
-  [body('name').trim().isLength({min:2,max:180}), body('price').isFloat({min:0}), body('stock').isInt({min:0}), body('status').isIn(['active','draft','out_of_stock']), body('categoryId').isUUID(), body('diamondAmount').optional({checkFalsy:true}).isInt({min:1,max:2147483647})], async (req,res)=>{
+  [body('name').trim().isLength({min:2,max:180}), body('price').isFloat({min:0}), body('stock').isInt({min:0}), body('status').isIn(['active','draft','inactive','out_of_stock']), body('categoryId').isUUID(), body('diamondAmount').optional({checkFalsy:true}).isInt({min:1,max:2147483647})], async (req,res)=>{
     const errors=validationResult(req); if(!errors.isEmpty()) return res.status(400).json({error:'Товар маалыматтары туура эмес.'});
     try {
-      const categoryResult = await pool.query("SELECT id, slug FROM categories WHERE id=$1 AND is_active=TRUE", [req.body.categoryId]);
+      const categoryResult = await pool.query(`SELECT c.id, c.slug FROM categories c
+        WHERE c.id=$1 AND (c.is_active=TRUE OR c.id=(SELECT p.category_id FROM products p WHERE p.id=$2))`, [req.body.categoryId, req.params.id]);
       if (!categoryResult.rows.length) return res.status(400).json({error:'Тандалган категория табылган жок.'});
       const diamondAmount = resolveDiamondAmount(categoryResult.rows[0].slug, req.body.diamondAmount);
       if (!diamondAmount.valid) return res.status(400).json({error: diamondAmountErrorText(req.session.locale || 'ru', diamondAmount.error)});
@@ -117,13 +222,13 @@ router.post('/products/:id', validateCsrf,
       if(result.rowCount!==1) return res.status(404).json({error:'Товар табылган жок.'});
       res.redirect('/admin/dashboard');
     } catch(error) {
-      console.error('Product update failed', error);
+      console.error('Product update failed');
       res.status(500).json({error:'Товар жаңыртылбай калды.'});
     }
   });
 
 router.post('/products/:id/status', validateCsrf,
-  [body('status').isIn(['active','draft','out_of_stock'])], async (req,res)=>{
+  [body('status').isIn(['active','draft','inactive','out_of_stock'])], async (req,res)=>{
     const errors=validationResult(req); if(!errors.isEmpty()) return res.status(400).json({error:'Товардын статусу туура эмес.'});
     const result=await pool.query('UPDATE products SET status=$1, updated_at=NOW() WHERE id=$2',[req.body.status,req.params.id]);
     if(result.rowCount!==1) return res.status(404).json({error:'Товар табылган жок.'});
@@ -137,14 +242,14 @@ router.post('/products/:id/delete', validateCsrf, async (req,res)=>{
   });
 
 router.post('/products', validateCsrf,
-  [body('name').trim().isLength({min:2,max:180}),body('price').isFloat({min:0}),body('stock').optional({checkFalsy:true}).isInt({min:0}),body('categoryId').isUUID(),body('diamondAmount').optional({checkFalsy:true}).isInt({min:1,max:2147483647})], async (req,res)=>{
+  [body('name').trim().isLength({min:2,max:180}),body('price').isFloat({min:0}),body('stock').optional({checkFalsy:true}).isInt({min:0}),body('status').optional().isIn(['active','draft','inactive','out_of_stock']),body('categoryId').isUUID(),body('diamondAmount').optional({checkFalsy:true}).isInt({min:1,max:2147483647})], async (req,res)=>{
     const errors=validationResult(req); if(!errors.isEmpty()) return res.status(400).json({error:'Некорректные данные товара.'});
-    const categoryResult = await pool.query("SELECT id, slug FROM categories WHERE id=$1 AND is_active=TRUE AND slug IN ('free-fire-diamonds','membership','accounts','special-offers')", [req.body.categoryId]);
+    const categoryResult = await pool.query('SELECT id, slug FROM categories WHERE id=$1 AND is_active=TRUE', [req.body.categoryId]);
     if (!categoryResult.rows.length) return res.status(400).json({error:'Тандалган категория табылган жок.'});
     const diamondAmount = resolveDiamondAmount(categoryResult.rows[0].slug, req.body.diamondAmount);
     if (!diamondAmount.valid) return res.status(400).json({error: diamondAmountErrorText(req.session.locale || 'ru', diamondAmount.error)});
     const slug=req.body.name.toLowerCase().replace(/[^a-z0-9а-яё\s-]/gi,'').trim().replace(/\s+/g,'-')+'-'+Date.now().toString(36);
-    await pool.query(`INSERT INTO products(category_id,name,slug,description,price,status,stock,diamond_amount) VALUES($1,$2,$3,$4,$5,'active',$6,$7)`,[req.body.categoryId,req.body.name,slug,req.body.description||'',req.body.price,Number(req.body.stock||0),diamondAmount.amount]);
+    await pool.query(`INSERT INTO products(category_id,name,slug,description,price,status,stock,diamond_amount) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,[req.body.categoryId,req.body.name,slug,req.body.description||'',req.body.price,req.body.status || 'active',Number(req.body.stock||0),diamondAmount.amount]);
     res.redirect('/admin/dashboard');
   });
 

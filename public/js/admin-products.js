@@ -15,3 +15,9 @@ document.querySelectorAll('form').forEach((form) => {
   categorySelect.addEventListener('change', syncDiamondAmountField);
   syncDiamondAmountField();
 });
+
+document.querySelectorAll('.category-delete-form').forEach((form) => {
+  form.addEventListener('submit', (event) => {
+    if (!window.confirm(locale === 'kg' ? 'Бош категорияны биротоло өчүрөсүзбү?' : locale === 'en' ? 'Permanently delete this empty category?' : 'Удалить эту пустую категорию безвозвратно?')) event.preventDefault();
+  });
+});

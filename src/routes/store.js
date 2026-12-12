@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('node:crypto');
 const pool = require('../config/database');
 const router = express.Router();
 
@@ -73,7 +74,14 @@ router.get('/product/:slug', async (req, res, next) => {
 });
 
 router.get('/cart', (req, res) => res.render('pages/cart', { title: 'Корзина' }));
-router.get('/checkout', (req, res) => res.render('pages/checkout', { title: 'Оформление заказа', playerId: req.session.playerId || '' }));
+router.get('/checkout', (req, res) => {
+  if (!req.session.checkoutIdempotencyKey) req.session.checkoutIdempotencyKey = crypto.randomUUID();
+  res.render('pages/checkout', {
+    title: 'Оформление заказа',
+    playerId: req.session.playerId || '',
+    checkoutIdempotencyKey: req.session.checkoutIdempotencyKey
+  });
+});
 router.get('/order/confirmation/:number', async (req, res, next) => {
   try {
     const { rows } = await pool.query('SELECT order_number, status, total, currency FROM orders WHERE order_number=$1', [req.params.number]);

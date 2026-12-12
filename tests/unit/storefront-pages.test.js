@@ -12,6 +12,7 @@ const shared = (locale = 'kg') => ({
   title: 'FF STORE KG',
   cartCount: 0,
   csrfToken: '',
+  checkoutIdempotencyKey: '00000000-0000-4000-8000-000000000001',
   user: null,
   admin: null,
   categoryLabel: (category) => categoryLabels[category.slug]?.[locale] || category.name

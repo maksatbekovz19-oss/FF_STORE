@@ -32,6 +32,13 @@ test('checkout asks for a valid Free Fire Player ID', async () => {
   assert.match(response.text, /pattern="\[0-9\]\{5,12\}"/);
   assert.match(response.text, /data-checkout-items/);
   assert.match(response.text, /data-checkout-total/);
+  assert.match(response.text, /name="idempotencyKey" value="[0-9a-f-]{36}"/i);
+});
+
+test('locale switch refuses an external Referer redirect', async () => {
+  const response = await request(app).get('/locale/en').set('Referer', 'https://example.invalid/phishing');
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.location, '/');
 });
 
 test('storefront design assets are served by Express', async () => {
@@ -91,15 +98,21 @@ test('checkout creates pending order, decrements stock and returns confirmation 
     .set('X-CSRF-Token', tokenResponse.body.csrfToken)
     .send({ productId: product.id, quantity: 1, playerId: '987654321' });
 
+  const checkoutPage = await agent.get('/checkout');
+  const idempotencyKey = checkoutPage.text.match(/name="idempotencyKey" value="([0-9a-f-]{36})"/i)?.[1];
+  assert.ok(idempotencyKey);
+
   const checkout = await agent.post('/api/checkout')
     .set('X-CSRF-Token', tokenResponse.body.csrfToken)
-    .send({ name: 'Покупатель Тест', email: 'purchase-test@example.com', phone: '+996700123456', playerId: '987654321' });
+    .send({ name: 'Покупатель Тест', email: 'purchase-test@example.com', phone: '+996700123456', playerId: '987654321', idempotencyKey });
   assert.equal(checkout.status, 201);
   assert.equal(typeof checkout.body.orderNumber, 'string');
 
   const order = await pool.query('SELECT status,player_id,total FROM orders WHERE order_number=$1', [checkout.body.orderNumber]);
   assert.equal(order.rows[0].status, 'pending');
   assert.equal(order.rows[0].player_id, '987654321');
+  const history = await pool.query('SELECT from_status,to_status,actor_type FROM order_status_history WHERE order_id=(SELECT id FROM orders WHERE order_number=$1)', [checkout.body.orderNumber]);
+  assert.deepEqual(history.rows, [{ from_status: null, to_status: 'pending', actor_type: 'checkout' }]);
 
   const stock = await pool.query('SELECT stock FROM products WHERE id=$1', [product.id]);
   assert.equal(stock.rows[0].stock, product.stock - 1);

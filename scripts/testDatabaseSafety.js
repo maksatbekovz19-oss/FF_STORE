@@ -42,6 +42,8 @@ function prepareTestDatabase(env = process.env) {
   env.DATABASE_URL = env.TEST_DATABASE_URL;
   env.NODE_ENV = 'test';
   env.YUPAY_WORKER_ENABLED = 'false';
+  env.YUPAY_FULFILLMENT_ENABLED = 'false';
+  env.YUPAY_WEBHOOK_ENABLED = 'false';
   return true;
 }
 

@@ -15,6 +15,8 @@ const crypto = require('crypto');
 const pool = require('./config/database');
 const storeRouter = require('./routes/store');
 const { localeMiddleware } = require('./middleware/locale');
+const { PgYupayRepository } = require('./services/yupayRepository');
+const { createYupayWebhookRouter } = require('./routes/yupayWebhook');
 
 const app = express();
 
@@ -40,6 +42,14 @@ app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 app.post('/api/payment/webhook', rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }), (_req, res) => {
   res.status(503).json({ error: 'Төлөм провайдери туташтырыла элек.' });
 });
+
+// This endpoint stays disabled until migration 006 is applied and the webhook
+// is intentionally enabled. Its raw parser must precede the global JSON parser.
+app.use('/webhooks/yupay', createYupayWebhookRouter({
+  repository: new PgYupayRepository(pool),
+  enabled: process.env.YUPAY_FULFILLMENT_ENABLED === 'true'
+    && process.env.YUPAY_WEBHOOK_ENABLED === 'true'
+}));
 
 // This opt-in token-protected route must stay before PostgreSQL-backed sessions:
 // it needs to work precisely when the `sessions` table is missing.
@@ -77,9 +87,22 @@ app.use(session({
 
 app.use(localeMiddleware);
 
+function safeLocalReferer(req) {
+  const referer = req.get('referer');
+  if (!referer) return '/';
+  try {
+    const parsed = new URL(referer);
+    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.host !== req.get('host')) return '/';
+    if (!parsed.pathname.startsWith('/') || parsed.pathname.startsWith('//') || parsed.pathname.includes('\\')) return '/';
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch (_) {
+    return '/';
+  }
+}
+
 app.get('/locale/:locale', (req, res) => {
   if (['ru', 'kg', 'en'].includes(req.params.locale)) req.session.locale = req.params.locale;
-  res.redirect(req.get('referer') || '/');
+  res.redirect(safeLocalReferer(req));
 });
 
 app.use((req, res, next) => {

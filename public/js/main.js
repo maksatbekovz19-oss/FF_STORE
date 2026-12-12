@@ -262,7 +262,7 @@ if(checkoutForm) checkoutForm.addEventListener('submit',async(event)=>{
   submit.disabled=true; submit.textContent=text.sending; checkoutForm.setAttribute('aria-busy','true');
   const form=new FormData(checkoutForm);
   try{
-    const result=await api('/api/checkout',{method:'POST',body:JSON.stringify({name:form.get('name'),email:form.get('email'),phone:form.get('phone'),playerId:form.get('playerId')})});
+    const result=await api('/api/checkout',{method:'POST',body:JSON.stringify({name:form.get('name'),email:form.get('email'),phone:form.get('phone'),playerId:form.get('playerId'),idempotencyKey:form.get('idempotencyKey')})});
     window.location.href=`/order/confirmation/${encodeURIComponent(result.orderNumber)}`;
   }catch(error){toast(error.message,'error')}
   finally{submit.disabled=false;submit.innerHTML=`${escapeHTML(text.checkout)}<span aria-hidden="true">↗</span>`;checkoutForm.removeAttribute('aria-busy')}

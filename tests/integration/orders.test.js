@@ -6,6 +6,7 @@ const bcrypt = require('bcrypt');
 const request = require('supertest');
 const app = require('../../src/app');
 const pool = require('../../src/config/database');
+const { PgYupayRepository } = require('../../src/services/yupayRepository');
 
 async function createProduct(categorySlug, token, { stock = 5, diamondAmount = null } = {}) {
   const category = await pool.query('SELECT id FROM categories WHERE slug=$1', [categorySlug]);
@@ -51,13 +52,18 @@ async function placeOrder(productId, quantity, email, token) {
     .send({ productId, quantity, playerId: '123456789' });
   assert.equal(add.status, 200);
 
+  const checkoutPage = await agent.get('/checkout');
+  const idempotencyKey = checkoutPage.text.match(/name="idempotencyKey" value="([0-9a-f-]{36})"/i)?.[1];
+  assert.ok(idempotencyKey);
+
   const checkout = await agent.post('/api/checkout')
     .set('X-CSRF-Token', csrf)
     .send({
       name: `Customer ${token}`,
       email,
       phone: '+996700123456',
-      playerId: '123456789'
+      playerId: '123456789',
+      idempotencyKey
     });
   assert.equal(checkout.status, 201);
   const order = await pool.query('SELECT id, order_number FROM orders WHERE order_number=$1', [checkout.body.orderNumber]);
@@ -122,6 +128,14 @@ test('admins can see order details and cancel pending stock once, including conc
     const invalidStatus = await setStatus(adminA, order.id, csrfA, 'unknown');
     assert.equal(invalidStatus.status, 400);
     assert.equal((await pool.query('SELECT stock FROM products WHERE id=$1', [product.id])).rows[0].stock, 5);
+    const history = await pool.query('SELECT from_status,to_status,actor_type,actor_admin_id FROM order_status_history WHERE order_id=$1 ORDER BY changed_at,id', [order.id]);
+    assert.equal(history.rows.length, 2);
+    assert.equal(history.rows[0].to_status, 'pending');
+    assert.equal(history.rows[0].actor_type, 'checkout');
+    assert.equal(history.rows[1].from_status, 'pending');
+    assert.equal(history.rows[1].to_status, 'cancelled');
+    assert.equal(history.rows[1].actor_type, 'admin');
+    assert.equal(history.rows[1].actor_admin_id, admin.id);
   } finally {
     if (order) await pool.query('DELETE FROM orders WHERE id=$1', [order.id]);
     await pool.query('DELETE FROM products WHERE id=$1', [product.id]);
@@ -186,5 +200,64 @@ test('checkout remains available for other categories and creates pending orders
   } finally {
     if (order) await pool.query('DELETE FROM orders WHERE id=$1', [order.id]);
     await pool.query('DELETE FROM products WHERE id=$1', [product.id]);
+  }
+});
+
+test('repeated checkout submission returns one order and consumes stock once', async () => {
+  const token = `orders-idempotency-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const product = await createProduct('membership', token, { stock: 3 });
+  const agent = request.agent(app);
+  const csrf = (await agent.get('/csrf-token')).body.csrfToken;
+  let orderId;
+  try {
+    const before = Number((await pool.query('SELECT stock FROM products WHERE id=$1', [product.id])).rows[0].stock);
+    await agent.post('/api/cart/add').set('X-CSRF-Token', csrf).send({ productId: product.id, quantity: 2, playerId: '123456789' }).expect(200);
+    const page = await agent.get('/checkout');
+    const idempotencyKey = page.text.match(/name="idempotencyKey" value="([0-9a-f-]{36})"/i)?.[1];
+    assert.ok(idempotencyKey);
+    const requestBody = { name: 'Idempotent Customer', email: `${token}@example.test`, phone: '+996700123456', playerId: '123456789', idempotencyKey };
+    const first = await agent.post('/api/checkout').set('X-CSRF-Token', csrf).send(requestBody);
+    const repeated = await agent.post('/api/checkout').set('X-CSRF-Token', csrf).send(requestBody);
+    assert.equal(first.status, 201);
+    assert.equal(repeated.status, 200);
+    assert.equal(repeated.body.duplicate, true);
+    assert.equal(repeated.body.orderNumber, first.body.orderNumber);
+    const saved = await pool.query('SELECT id FROM orders WHERE checkout_idempotency_key=$1', [idempotencyKey]);
+    assert.equal(saved.rows.length, 1);
+    orderId = saved.rows[0].id;
+    assert.equal(Number((await pool.query('SELECT stock FROM products WHERE id=$1', [product.id])).rows[0].stock), before - 2);
+  } finally {
+    if (orderId) await pool.query('DELETE FROM orders WHERE id=$1', [orderId]);
+    await pool.query('UPDATE products SET stock=3 WHERE id=$1', [product.id]);
+    await pool.query('DELETE FROM products WHERE id=$1', [product.id]);
+  }
+});
+
+test('paid status remains usable while YuPay fulfillment is disabled and never accesses YuPay tables', async () => {
+  const token = `orders-yupay-disabled-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const product = await createProduct('membership', token, { stock: 3 });
+  const order = await placeOrder(product.id, 1, `${token}@example.test`, token);
+  const admin = await createAdmin(token);
+  const agent = await loginAdmin(admin);
+  const dashboard = await agent.get('/admin/dashboard');
+  const csrf = dashboard.text.match(/name="_csrf" value="([^"]+)"/)?.[1];
+  const previousFlag = process.env.YUPAY_FULFILLMENT_ENABLED;
+  const previousMethod = PgYupayRepository.prototype.enqueuePaidOrderItems;
+  let called = false;
+  try {
+    process.env.YUPAY_FULFILLMENT_ENABLED = 'false';
+    PgYupayRepository.prototype.enqueuePaidOrderItems = async () => { called = true; throw new Error('must not be called while disabled'); };
+    const result = await setStatus(agent, order.id, csrf, 'paid');
+    assert.equal(result.status, 302);
+    assert.equal((await pool.query('SELECT status FROM orders WHERE id=$1', [order.id])).rows[0].status, 'paid');
+    assert.equal(called, false);
+  } finally {
+    PgYupayRepository.prototype.enqueuePaidOrderItems = previousMethod;
+    if (previousFlag === undefined) delete process.env.YUPAY_FULFILLMENT_ENABLED;
+    else process.env.YUPAY_FULFILLMENT_ENABLED = previousFlag;
+    await pool.query('DELETE FROM orders WHERE id=$1', [order.id]);
+    await pool.query('UPDATE products SET stock=3 WHERE id=$1', [product.id]);
+    await pool.query('DELETE FROM products WHERE id=$1', [product.id]);
+    await pool.query('DELETE FROM admins WHERE id=$1', [admin.id]);
   }
 });
